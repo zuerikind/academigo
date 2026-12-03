@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CheckSections } from "@/components/landing/CheckSections";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/components/landing/HeroSection";
@@ -9,16 +11,32 @@ import { PlatformSection } from "@/components/landing/PlatformSection";
 import { ServicesSection } from "@/components/landing/ServicesSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { ProcessSection } from "@/components/landing/ProcessSection";
-import { TestimonialsSection } from "@/components/landing/TestimonialsSection";
 import { VisionSection } from "@/components/landing/VisionSection";
-import { AppSignupSection } from "@/components/landing/AppSignupSection";
 import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { isLocale } from "@/lib/i18n/config";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale: raw } = await params;
+  if (!isLocale(raw)) return {};
+  const dict = getDictionary(raw);
+  return pageMetadata({
+    locale: raw,
+    path: `/${raw}`,
+    title: dict.home.metaTitle,
+    description: dict.home.metaDescription,
+    languages: {
+      "de-CH": absoluteUrl("/de"),
+      "en-CH": absoluteUrl("/en"),
+      "x-default": absoluteUrl("/de"),
+    },
+  });
+}
 
 export default async function HomePage({ params }: Props) {
   const { locale: raw } = await params;
@@ -29,13 +47,9 @@ export default async function HomePage({ params }: Props) {
   return (
     <>
       <Header dict={dict} locale={raw} />
-      <main className="flex-1">
-        <HeroSection dict={dict} locale={raw} />
-        <AppSignupSection
-          dict={dict.appSignup}
-          locale={raw}
-          buttons={dict.common.buttons}
-        />
+      <main id="inhalt" className="flex-1">
+        <HeroSection dict={dict.home} />
+        <CheckSections dict={dict.home} locale={raw} />
         <ProblemSection dict={dict.problem} />
         <SystemSection dict={dict.system} />
         <SubjectsSection dict={dict.subjects} common={dict.common} />
@@ -47,7 +61,6 @@ export default async function HomePage({ params }: Props) {
         <ServicesSection dict={dict.services} />
         <PricingSection dict={dict} locale={raw} />
         <ProcessSection dict={dict.process} />
-        <TestimonialsSection dict={dict.testimonials} />
         <VisionSection dict={dict.vision} />
         <FinalCtaSection
           dict={dict.finalCta}

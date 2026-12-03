@@ -1,7 +1,3 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
-import { fadeUp, staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { Dictionary } from "@/messages/types";
 
@@ -10,9 +6,7 @@ export function ProcessTimeline({
 }: {
   steps: Dictionary["process"]["steps"];
 }) {
-  const reducedMotion = useReducedMotion();
-
-  const grid = (
+  return (
     <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
       {steps.map((step, index) => (
         <li key={step.title}>
@@ -20,29 +14,6 @@ export function ProcessTimeline({
         </li>
       ))}
     </ol>
-  );
-
-  if (reducedMotion) return grid;
-
-  return (
-    <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-60px" }}
-      variants={staggerContainer}
-    >
-      <motion.ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5" variants={staggerContainer}>
-        {steps.map((step, index) => (
-          <motion.li key={step.title} variants={fadeUp}>
-            <StepCard
-              step={step}
-              number={index + 1}
-              isLast={index === steps.length - 1}
-            />
-          </motion.li>
-        ))}
-      </motion.ol>
-    </motion.div>
   );
 }
 

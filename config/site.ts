@@ -1,9 +1,10 @@
 export const siteConfig = {
   brand: "Academigo",
-  domain: "https://academigo.xyz",
+  /** Canonical host: the apex domain redirects here. */
+  domain: "https://www.academigo.xyz",
 
   seo: {
-    email: "omid@mathetogo.xyz",
+    email: "omid@academigo.xyz",
     telephone: "+41786936898",
     sameAs: [
       "https://platform.mathetogo.xyz",
@@ -18,7 +19,7 @@ export const siteConfig = {
     whatsapp: "https://wa.me/41786936898",
     platform: "https://platform.mathetogo.xyz",
     consultation: "https://wa.me/41786936898",
-    email: "mailto:omid@mathetogo.xyz",
+    email: "mailto:omid@academigo.xyz",
     pricesAnchor: "#pricing",
   },
 

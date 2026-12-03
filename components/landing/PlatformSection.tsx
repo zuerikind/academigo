@@ -81,7 +81,7 @@ export function PlatformSection({
         </aside>
 
         <div className="min-w-0 w-full">
-          <DashboardMockup variant="platform" dashboard={dashboard} />
+          <DashboardMockup dashboard={dashboard} />
         </div>
       </div>
     </Section>

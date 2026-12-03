@@ -26,7 +26,7 @@
   --academy-navy-light: #1E3A5F;    /* hovered / secondary ink (brand-deep) */
   --academy-graphite: #1F2937;
   --academy-slate: #475569;         /* body */
-  --academy-slate-muted: #6B7280;   /* meta / captions */
+  --academy-slate-muted: #5F6775;   /* meta / captions */
   --academy-slate-soft: #94A3B8;    /* placeholders */
 
   /* Surfaces — Apple-style warm paper */
@@ -144,6 +144,14 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+/* Result gauge of the math check: fills up from empty, only if motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-arc { animation: gauge-fill 0.75s ease-out; }
+}
+@keyframes gauge-fill {
+  from { stroke-dasharray: 0 1; }
 }
 
 body {
@@ -397,4 +405,16 @@ body {
     border-color: var(--academy-navy);
     color: #ffffff;
   }
+}
+
+/* Long-form copy in the Gymi section and Ratgeber */
+@layer components {
+  .prose-gymi { font-size: 1rem; line-height: 1.7; color: var(--academy-slate); }
+  .prose-gymi > * + * { margin-top: 1rem; }
+  .prose-gymi h3 { margin-top: 1.75rem; font-family: var(--font-manrope), system-ui, sans-serif; font-size: 1.0625rem; font-weight: 600; color: var(--academy-navy); }
+  .prose-gymi ul { list-style: disc; padding-left: 1.25rem; }
+  .prose-gymi ol { list-style: decimal; padding-left: 1.25rem; }
+  .prose-gymi li + li { margin-top: 0.375rem; }
+  .prose-gymi strong { color: var(--academy-navy); font-weight: 600; }
+  .prose-gymi p a:not([class]), .prose-gymi li a:not([class]), .prose-gymi h3 a:not([class]) { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 2px; }
 }

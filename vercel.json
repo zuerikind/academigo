@@ -2,12 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run build",
-  "installCommand": "npm install",
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/de",
-      "permanent": false
-    }
-  ]
+  "installCommand": "npm install"
 }

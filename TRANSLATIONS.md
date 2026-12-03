@@ -2,6 +2,10 @@
 
 **From now on, every user-facing string in this project must exist in German and English.**
 
+## Exception: Gymi section and Ratgeber (German only)
+
+The pages under `/de/gymi*` and `/de/ratgeber` target Zurich parents and exist only in Swiss Standard German; their copy lives in the pages and in `content/ratgeber/`. `/en/...` redirects to `/de/...`. Shared UI (navigation, footer, home teaser, consent banner) stays bilingual.
+
 ## Rules
 
 1. **No hardcoded UI copy** in components, pages, or layouts. All text lives in [`messages/de.ts`](messages/de.ts) and [`messages/en.ts`](messages/en.ts).

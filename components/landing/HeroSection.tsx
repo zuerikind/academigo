@@ -1,101 +1,38 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
-import { LandingCtaPanel } from "@/components/landing/LandingCtaPanel";
+import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { DashboardMockup } from "@/components/ui/DashboardMockup";
-import { TrustStats } from "@/components/ui/TrustStats";
-import type { Locale } from "@/lib/i18n/config";
-import { fadeUp, staggerContainer } from "@/lib/motion";
+import { mathCheckStart } from "@/config/gymi";
+import { minutes, type Level } from "@/data/mathcheck";
 import type { Dictionary } from "@/messages/types";
 
-function HeroCopy({
-  dict,
-  locale,
-}: {
-  dict: Dictionary;
-  locale: Locale;
-}) {
-  const { hero, common } = dict;
+export const levels: Level[] = ["langgymnasium", "kurzgymnasium"];
 
+/** The free math check is the main action: both entries directly under the heading. */
+export function HeroSection({ dict }: { dict: Dictionary["home"] }) {
   return (
-    <div className="max-w-xl">
-      <p className="text-meta-brand inline-flex items-center gap-2.5">
-        <span
-          aria-hidden
-          className="h-px w-6 bg-[color-mix(in_srgb,var(--brand)_50%,transparent)]"
-        />
-        {hero.eyebrow}
-      </p>
-      <h1 className="text-hero mt-5 text-academy-navy">{hero.title}</h1>
-      <p className="text-lead mt-5">{hero.lead}</p>
-      <p className="text-body mt-4">{hero.subjects}</p>
-      <p className="text-body mt-2">{hero.location}</p>
-
-      <LandingCtaPanel
-        locale={locale}
-        buttons={common.buttons}
-        title={common.heroCtaTitle}
-        subtitle={common.heroCtaSubtitle}
-        className="mt-9"
-      />
-
-      <div className="mt-10 border-t border-academy-line pt-8">
-        <TrustStats items={hero.trust} />
-      </div>
-    </div>
-  );
-}
-
-export function HeroSection({
-  dict,
-  locale,
-}: {
-  dict: Dictionary;
-  locale: Locale;
-}) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <section className="relative isolate overflow-hidden border-b border-academy-line bg-academy-paper-soft">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(75%_55%_at_90%_0%,rgba(43,85,133,0.1),transparent_55%)]"
-      />
-      <Container className="relative py-12 sm:py-16 lg:py-20">
-        {reducedMotion ? (
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-            <HeroCopy dict={dict} locale={locale} />
-            <div className="w-full lg:max-w-[560px] lg:justify-self-end">
-              <DashboardMockup
-                variant="hero"
-                dashboard={dict.dashboard}
-                heroImageAlt={dict.meta.heroImageAlt}
-              />
-            </div>
-          </div>
-        ) : (
-          <motion.div
-            className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12"
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            <motion.div variants={fadeUp}>
-              <HeroCopy dict={dict} locale={locale} />
-            </motion.div>
-            <motion.div
-              className="w-full lg:max-w-[560px] lg:justify-self-end"
-              variants={fadeUp}
-            >
-              <DashboardMockup
-                variant="hero"
-                dashboard={dict.dashboard}
-                heroImageAlt={dict.meta.heroImageAlt}
-              />
-            </motion.div>
-          </motion.div>
-        )}
+    <section className="border-b border-academy-line bg-academy-paper-soft">
+      <Container className="py-3 sm:py-14 lg:py-16">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="text-display break-words text-academy-navy max-sm:!text-[1.375rem] max-sm:!leading-tight lg:!text-[3.25rem]">{dict.title}</h1>
+          <p className="text-lead mt-2 max-sm:!text-[0.875rem] max-sm:!leading-snug sm:mt-5">{dict.lead}</p>
+          <p className="mt-2 text-sm font-semibold text-ink-brand-deep sm:mt-3">{dict.note}</p>
+          <ul className="mx-auto mt-2 grid max-w-xl gap-1.5 sm:mt-6 sm:grid-cols-2 sm:gap-4">
+            {levels.map((level) => (
+              <li key={level}>
+                <Button href={mathCheckStart(level).href} prefetch={false} variant="accent" size="lg" fullWidth className="text-center max-sm:!min-h-11">
+                  {dict.levels[level].cta}
+                </Button>
+                <p className="mt-0.5 text-xs text-academy-slate">
+                  {dict.levels[level].audience} · {dict.duration.replace("{n}", String(minutes[level]))}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-4 flex flex-wrap justify-center gap-2 border-t border-academy-line pt-4 text-sm font-semibold text-academy-navy sm:mt-10 sm:pt-6">
+            {dict.benefits.map((benefit) => (
+              <li key={benefit} className="rounded-full border border-academy-line bg-white px-3 py-1.5">{benefit}</li>
+            ))}
+          </ul>
+        </div>
       </Container>
     </section>
   );

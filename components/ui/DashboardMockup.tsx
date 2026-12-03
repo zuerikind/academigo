@@ -1,12 +1,10 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { Dictionary } from "@/messages/types";
 import { cn } from "@/lib/utils";
 
-type Variant = "hero" | "platform";
 type TabId = "overview" | "quiz" | "aufgaben" | "leaderboard";
 
 const screenshotMap: Record<TabId, string> = {
@@ -16,59 +14,13 @@ const screenshotMap: Record<TabId, string> = {
   leaderboard: "/screenshots/student-dashboard-bestenliste-abzeichen.png",
 };
 
-export function DashboardMockup({
-  variant = "hero",
-  dashboard,
-  heroImageAlt,
-}: {
-  variant?: Variant;
-  dashboard: Dictionary["dashboard"];
-  heroImageAlt?: string;
-}) {
-  const reducedMotion = useReducedMotion();
-
+export function DashboardMockup({ dashboard }: { dashboard: Dictionary["dashboard"] }) {
   return (
-    <motion.div
-      className="relative w-full min-w-0"
-      animate={
-        reducedMotion
-          ? undefined
-          : variant === "hero"
-            ? { y: [0, -8, 0] }
-            : undefined
-      }
-      transition={{
-        duration: 6,
-        repeat: Infinity,
-        ease: "easeInOut",
-      }}
-    >
-      {variant === "platform" ? (
-        <PlatformScreenshots dashboard={dashboard} />
-      ) : (
-        <HeroScreenshot alt={heroImageAlt ?? dashboard.galleryTitle} />
-      )}
+    <div className="relative w-full min-w-0">
+      <PlatformScreenshots dashboard={dashboard} />
       <div
-        className="pointer-events-none absolute -inset-6 -z-10 rounded-[2rem] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] blur-3xl"
+        className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] blur-3xl"
         aria-hidden
-      />
-    </motion.div>
-  );
-}
-
-function HeroScreenshot({ alt }: { alt: string }) {
-  return (
-    <div className="overflow-hidden rounded-2xl border border-academy-line bg-white shadow-card">
-      <Image
-        src="/screenshots/student-dashboard-overview.png"
-        alt={alt}
-        width={1024}
-        height={787}
-        className="h-auto w-full"
-        priority
-        loading="eager"
-        fetchPriority="high"
-        sizes="(max-width: 1024px) 100vw, 560px"
       />
     </div>
   );

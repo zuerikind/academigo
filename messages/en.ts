@@ -24,8 +24,6 @@ export const en = {
     ogImageAlt:
       "Academigo — tutoring and learning platform in Switzerland",
     twitterTitle: "Academigo — Tutoring & Learning Platform",
-    heroImageAlt:
-      "Academigo student dashboard showing learning progress, XP, tasks, and notes",
     footerSeo:
       "Tutoring in Switzerland — 22 subjects, online and in person.",
   },
@@ -39,7 +37,7 @@ export const en = {
     popular: "Popular",
     comingSoon: "Coming Soon",
     buttons: {
-      freeConsultation: "Free consultation",
+      freeConsultation: "Ask on WhatsApp",
       openPlatform: "Go to platform",
       registerHint: "Sign up directly at app.academigo.xyz",
       registerStudent: "Students & parents — sign up",
@@ -57,6 +55,7 @@ export const en = {
       whatsapp: "WhatsApp",
     },
     aria: {
+      skipToContent: "Skip to content",
       mainNav: "Main navigation",
       mobileNav: "Mobile navigation",
       openMenu: "Open menu",
@@ -66,11 +65,33 @@ export const en = {
     },
   },
 
+  gymi: {
+    checkLink: { label: "Maths check (German)", href: "/de/gymi-mathe-check" },
+    navLabel: "Gymi prep",
+    footerTitle: "Gymi preparation Zurich (in German)",
+    links: [
+      { label: "Gymi preparation Zurich", href: "/de/gymivorbereitung-zuerich" },
+      { label: "Langgymnasium", href: "/de/gymivorbereitung-zuerich/langgymnasium" },
+      { label: "Kurzgymnasium", href: "/de/gymivorbereitung-zuerich/kurzgymnasium" },
+      { label: "Gymi math check", href: "/de/gymi-mathe-check" },
+      { label: "Preparation course", href: "/de/gymi-vorbereitungskurs-zuerich" },
+      { label: "Gymi private lessons", href: "/de/gymi-nachhilfe-zuerich" },
+      { label: "Guides", href: "/de/ratgeber" },
+    ],
+  },
+
+  consent: {
+    label: "Cookie consent",
+    text: "May we use Google Analytics to measure how the website is used? Nothing loads without your consent.",
+    privacy: "Privacy",
+    accept: "Accept",
+    decline: "Decline",
+    reset: "Cookie settings",
+  },
+
   nav: [
-    { label: "Sign up", href: "#app" },
-    { label: "System", href: "#system" },
     { label: "Subjects", href: "#subjects" },
-    { label: "Insights", href: "#platform" },
+    { label: "Platform", href: "#platform" },
     { label: "Services", href: "#services" },
     { label: "Pricing", href: "#pricing" },
     { label: "Process", href: "#process" },
@@ -87,29 +108,56 @@ export const en = {
     copyright: "All rights reserved.",
   },
 
-  appSignup: {
-    eyebrow: "Platform",
-    title: "Start here",
-    description:
-      "Students and parents find teachers. Teachers can sign up and offer lessons.",
-    signUpStudent: "Students & parents — create account",
-    signUpTeacher: "Teachers — create account",
-    signIn: "Already have an account? Login",
-  },
 
-  hero: {
-    eyebrow: "Tutoring & learning platform",
-    title: "Find a teacher. Keep learning in between.",
-    lead: "Academigo pairs tutoring with a learning platform.",
-    subjects:
-      "22 subjects: math, physics, languages, humanities, art, sport. Pick a teacher, book lessons, practice on the platform between sessions.",
-    location: "Online across Switzerland. In person where available.",
-    trust: [
-      { label: "10+ years of experience", icon: "Award" as const },
-      { label: "30+ active students", icon: "Users" as const },
-      { label: "Online & in person", icon: "MapPin" as const },
-      { label: "Own learning platform", icon: "Monitor" as const },
-    ],
+  home: {
+    metaTitle: "Zurich Gymnasium Exam: Free Maths Check (German) | Academigo",
+    metaDescription: "Solve exam-style maths tasks in German, compare the worked solutions and see which topics to practise before the Zurich Gymnasium entrance exam. Free, no sign-up.",
+    title: "Free maths check for the Zurich Gymnasium entrance exam",
+    lead: "Solve exam-style tasks and see what you can still practise for the Gymnasium entrance exam.",
+    note: "Free · No sign-up · The test is in German",
+    duration: "approx. {n} min",
+    levels: {
+      langgymnasium: {
+        name: "Long-term Gymnasium",
+        audience: "6th year primary",
+        cta: "Start long-term check",
+        who: "For children in the 6th year of primary school aiming for the long-term Gymnasium. Solved without a calculator.",
+        prep: "Preparing for the long-term Gymnasium (German)",
+        source: "Admission, Canton of Zurich: long-term Gymnasium (German)",
+      },
+      kurzgymnasium: {
+        name: "Short-term Gymnasium",
+        audience: "2nd or 3rd year Sek",
+        cta: "Start short-term check",
+        who: "For students in the 2nd or 3rd year of secondary school (section A or B) or an equivalent programme. A calculator is allowed.",
+        prep: "Preparing for the short-term Gymnasium (German)",
+        source: "Admission, Canton of Zurich: short-term Gymnasium (German)",
+      },
+    },
+    benefits: ["Results by topic", "See worked solutions", "Practise what fits"],
+    which: { title: "Which check is right for you?", overview: "How both checks work (German)" },
+    next: {
+      title: "How to keep practising",
+      lead: "If you would like more support:",
+      items: [
+        { title: "Practise in Mathetogo", text: "The learning platform that accompanies lessons, with feedback on the solution path. Access needs a login from the teacher.", cta: "See Gymnasium preparation at Mathetogo", href: "mathetogo" },
+        { title: "Private lessons at Academigo", text: "1:1 lessons of 50 minutes to prepare for the entrance exam, online or in Zurich.", cta: "View private lessons (German)", href: "/de/gymi-nachhilfe-zuerich" },
+        { title: "Gymnasium preparation", text: "Exam day, syllabus, guides and the current status of the preparation course.", cta: "Gymnasium preparation (German)", href: "/de/gymivorbereitung-zuerich" },
+      ],
+      teachers: "Find a tutor for other subjects",
+      trust: [{ label: "Tutors reviewed before listing" }, { label: "From CHF 79 per lesson" }, { label: "Online or in person" }, { label: "Own learning platform" }],
+    },
+    faq: {
+      title: "Frequently asked questions",
+      items: [
+        { q: "What does the maths check cost?", a: "Nothing. Both checks are free." },
+        { q: "Do I need an account?", a: "No. You can start without signing up." },
+        { q: "How long does the check take?", a: "As a guide, about {lang} minutes for the long-term and {kurz} minutes for the short-term check. There is no running clock." },
+        { q: "How do the two checks differ?", a: "Each has ten original tasks on the material of its exam, in German. The long-term check is for 6th-year primary pupils and is solved without a calculator. The short-term check is for secondary school students and allows a calculator." },
+        { q: "What does the result tell me?", a: "It shows how the tested maths topics currently stand. Ten tasks do not cover the whole syllabus, German is not tested, and the result is neither a grade nor a statement about passing. The tasks are Academigo's own and not original cantonal exam questions." },
+      ],
+      storage: "Your answers and result stay in your browser tab and are not sent to us.",
+    },
   },
 
   problem: {
@@ -348,29 +396,6 @@ export const en = {
     ],
   },
 
-  testimonials: {
-    title: "What students say",
-    items: [
-      {
-        id: "gymnasiastin-1",
-        quote:
-          "I used to memorize everything. Now I actually get how it fits together.",
-        role: "Gymnasium student",
-      },
-      {
-        id: "gymi-2",
-        quote:
-          "Lessons plus the platform — that's what helped me before the exam.",
-        role: "Entrance exam prep",
-      },
-      {
-        id: "parent-3",
-        quote:
-          "You can see progress on the platform. That gives us peace of mind.",
-        role: "Parent",
-      },
-    ],
-  },
 
   vision: {
     eyebrow: "Vision",
