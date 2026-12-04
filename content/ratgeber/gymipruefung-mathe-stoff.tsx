@@ -48,7 +48,7 @@ export default function Body() {
         <h3>Grössen, Funktionen, Daten und Zufall</h3>
         <ul>
           <li>Diagramme, Mittelwert, Häufigkeit und Wahrscheinlichkeit</li>
-          <li>Prozente und Anteile, proportionale und umgekehrt proportionale Zusammenhänge, Weg-Zeit-Graphen</li>
+          <li>Prozente und Anteile, proportionale und umgekehrt proportionale Zusammenhänge, Weg-Zeit- und Füllgraphen</li>
         </ul>
         <h3>Geometrie</h3>
         <ul>

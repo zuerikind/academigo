@@ -31,7 +31,7 @@ test("every checked topic has a follow-up task with a correct result", () => {
   assert.deepEqual(Object.keys(practice).sort(), Object.keys(topics).sort());
   const expected = {
     rechnen: [1000 - 6 * 48 + 125, "837"],
-    brueche: [28 - (28 / 7) * 3, "16"],
+    brueche: [32 - (32 / 8) * 3, "20 Kinder"],
     groessen: [45 / 3, "15"],
     proportion: [((12 / 5) * 8).toFixed(2), "CHF 19.20"],
     geometrie: [(40 / 2 - 12) * 12, "96 cm²"],
@@ -238,5 +238,25 @@ test("enquiry forms: real only with mail and privacy link, simulation only as lo
     }
   } finally {
     keys.forEach((k, i) => (before[i] === undefined ? delete process.env[k] : (process.env[k] = before[i])));
+  }
+});
+
+test("written units, fitting words and one leading = per task", () => {
+  const find = (id) => [...tasks.langgymnasium, ...tasks.kurzgymnasium].find((t) => t.id === id);
+  const cases = {
+    l1: [["= 2885", "  = 2885 ", "=2'885"], ["== 2885", "ss= 2885", "= = 2885", "= 2884", "2885 =", "= 2885 ungefähr"]],
+    k11: [["= 4a^2 - 7a", " =4a^2-7a", "=4a²−7a"], ["== 4a^2-7a", "= 4a^2+7a", "4a^2-7a =", "= 4a^2-7a ungefähr"]],
+    l3: [["3825 Meter"], ["3824 Meter", "3825 Kilometer", "3825 Zentimeter", "3825 Meter lang"]],
+    l4: [["147 Minuten", "147 Min."], ["146 Minuten", "147 Stunden", "147 Sekunden", "etwa 147 Minuten"]],
+    l6: [["6 Tagen"], ["7 Tagen", "6 Wochen", "in 6 Tagen"]],
+    l7: [["10 Schüler"], ["9 Schüler", "10 Velos", "10 Schüler zu Fuss"]],
+    l8: [["162 Quadratzentimeter"], ["161 Quadratzentimeter", "162 Zentimeter", "162 Quadratmeter"]],
+    l9: [["16 Zentimeter"], ["15 Zentimeter", "16 Meter", "16 Quadratzentimeter", "16 Millimeter"]],
+    l10: [["24 Zahlen", "24 Möglichkeiten"], ["23 Zahlen", "24 Ziffern", "24 Zahlen oder mehr"]],
+    l5: [[], ["= 21"]],
+  };
+  for (const [id, [good, bad]] of Object.entries(cases)) {
+    for (const input of good) assert.ok(isCorrect(find(id), input), `${id}: ${input}`);
+    for (const input of bad) assert.ok(!isCorrect(find(id), input), `${id}: ${input}`);
   }
 });

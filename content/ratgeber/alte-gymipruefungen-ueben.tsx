@@ -10,6 +10,7 @@ export default function Body() {
         <p>Eine alte Prüfung bringt am meisten, wenn sie wie die echte gelöst wird: am Stück, mit der richtigen Zeit und den erlaubten Hilfsmitteln. Mindestens so wichtig ist die Stunde danach, in der jeder Fehler eine Ursache bekommt.</p>
       </Block>
       <Block title="So sieht eine realistische Probe aus">
+        <p>Fürs Langgymnasium gelten ab 2027 neue <a href={zapSources.anforderungenLang.href} target="_blank" rel="noopener noreferrer">Prüfungsanforderungen</a>; in Deutsch sind sie ans neue Lehrmittel der 6. Klasse angepasst. Ältere Prüfungen können davon abweichen.</p>
         <Table
           caption="Zeiten und Hilfsmittel für eine Probeprüfung zu Hause"
           head={["", "Langgymnasium", "Kurzgymnasium"]}

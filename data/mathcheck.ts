@@ -16,8 +16,10 @@ export type Task = {
   prompt: string;
   /** Unit shown behind the input field. */
   unit?: string;
-  /** Longer spellings of the unit that may be typed as well. */
+  /** Longer spellings of the unit, or fitting words, that may be typed as well. */
   unitAliases?: string[];
+  /** One "=" in front of an otherwise valid answer is ignored. */
+  leadingEquals?: boolean;
   /** Variable shown in front of the input field, e.g. "x =". */
   prefix?: string;
   /** Expected input: a number (default), a term in a, a reduced fraction or a point. */
@@ -97,6 +99,7 @@ export const tasks: Record<Level, Task[]> = {
       id: "l1",
       topic: "rechnen",
       prompt: "Berechne: 4305 − 1768 + 29 · 12",
+      leadingEquals: true,
       answer: 2885,
       answerText: "2885",
       steps: ["Punkt vor Strich: 29 · 12 = 348.", "4305 − 1768 = 2537.", "2537 + 348 = 2885."],
@@ -114,6 +117,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "groessen",
       prompt: "Wie viele Meter sind 3 km 45 m und 780 m zusammen?",
       unit: "m",
+      unitAliases: ["Meter"],
       answer: 3825,
       answerText: "3825 m",
       steps: ["3 km 45 m = 3045 m.", "3045 m + 780 m = 3825 m."],
@@ -123,6 +127,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "groessen",
       prompt: "Ein Zug fährt um 07:48 Uhr ab und kommt um 10:15 Uhr an. Wie viele Minuten dauert die Fahrt?",
       unit: "min",
+      unitAliases: ["Minuten", "Min."],
       answer: 147,
       answerText: "147 min",
       steps: ["Von 07:48 bis 08:00 sind es 12 Minuten.", "Von 08:00 bis 10:15 sind es 135 Minuten.", "12 + 135 = 147 Minuten."],
@@ -141,6 +146,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "proportion",
       prompt: "4 Maler brauchen für eine Arbeit 9 Tage. Wie lange brauchen 6 Maler, wenn alle gleich schnell arbeiten?",
       unit: "Tage",
+      unitAliases: ["Tagen"],
       answer: 6,
       answerText: "6 Tage",
       steps: ["Gesamtaufwand: 4 · 9 = 36 Maler-Tage.", "36 : 6 = 6 Tage."],
@@ -150,6 +156,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "brueche",
       prompt: "In einer Klasse sind 24 Kinder. {3/8} kommen mit dem Velo. Von den übrigen kommt {1/3} mit dem Bus, alle anderen kommen zu Fuss. Wie viele kommen zu Fuss?",
       unit: "Kinder",
+      unitAliases: ["Schüler"],
       answer: 10,
       answerText: "10 Kinder",
       steps: ["Velo: {3/8} von 24 = 9.", "Übrig: 24 − 9 = 15.", "Bus: {1/3} von 15 = 5.", "Zu Fuss: 15 − 5 = 10."],
@@ -159,6 +166,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "geometrie",
       prompt: "Ein Rechteck hat einen Umfang von 54 cm. Es ist doppelt so lang wie breit. Wie gross ist sein Flächeninhalt?",
       unit: "cm²",
+      unitAliases: ["Quadratzentimeter"],
       answer: 162,
       answerText: "162 cm²",
       steps: ["Der Umfang besteht aus 6 Breiten, denn jede Länge zählt wie 2 Breiten.", "Breite: 54 cm : 6 = 9 cm, Länge: 18 cm.", "Fläche: 18 cm · 9 cm = 162 cm²."],
@@ -168,6 +176,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "geometrie",
       prompt: "Ein quaderförmiges Aquarium ist innen 50 cm lang und 30 cm breit. Man giesst 24 Liter Wasser hinein. Wie hoch steht das Wasser?",
       unit: "cm",
+      unitAliases: ["Zentimeter"],
       answer: 16,
       answerText: "16 cm",
       steps: ["24 l = 24 dm³ = 24 000 cm³.", "Grundfläche: 50 cm · 30 cm = 1500 cm².", "Höhe: 24 000 cm³ : 1500 cm² = 16 cm."],
@@ -176,6 +185,7 @@ export const tasks: Record<Level, Task[]> = {
       id: "l10",
       topic: "kombinatorik",
       prompt: "Aus den Ziffern 2, 5, 7 und 9 sollen dreistellige Zahlen gebildet werden. Jede Ziffer darf pro Zahl höchstens einmal vorkommen. Wie viele verschiedene Zahlen sind möglich?",
+      unitAliases: ["Zahlen", "Möglichkeiten"],
       answer: 24,
       answerText: "24",
       steps: ["Für die Hunderterstelle gibt es 4 Ziffern, für die Zehnerstelle noch 3, für die Einerstelle noch 2.", "4 · 3 · 2 = 24."],
@@ -187,6 +197,7 @@ export const tasks: Record<Level, Task[]> = {
       topic: "terme",
       prompt: "Multipliziere die Klammern aus und fasse gleichartige Terme zusammen. Gib den vereinfachten Term an.\n3a(2a − 5) − 2a(a − 4)",
       kind: "term",
+      leadingEquals: true,
       answer: [4, -7],
       answerText: "4a² − 7a",
       steps: ["Erstes Produkt: 3a(2a − 5) = 6a² − 15a.", "Zweites Produkt mit dem Minus davor: −2a(a − 4) = −2a² + 8a.", "Gleichartige Terme zusammenfassen: 4a² − 7a."],
@@ -267,7 +278,7 @@ export const tasks: Record<Level, Task[]> = {
       answerText: "11,2 cm",
       stepTitles: ["Fläche", "Grundseite", "Höhe"],
       steps: [
-        "Das Rechteck hat {= 20 · 11 = 220 cm²}. Die vier Eckdreiecke haben zusammen {= 2 · 24 cm² + 2 · 30 cm² = 108 cm²}. Das Parallelogramm hat damit {= 112 cm²}.",
+        "Die Rechteckseiten messen {= 8 cm + 12 cm = 20 cm} und {= 6 cm + 5 cm = 11 cm}. Das Rechteck hat {= 20 · 11 = 220 cm²}. Die vier Eckdreiecke haben zusammen {= 2 · 24 cm² + 2 · 30 cm² = 108 cm²}. Das Parallelogramm hat damit {= 112 cm²}.",
         "Mit Pythagoras ergibt sich {= √(8² + 6²) = 10 cm}.",
         "{= 112 cm² ÷ 10 cm = 11,2 cm}",
       ],
@@ -361,6 +372,7 @@ export function formatHint(task: Task, input: string): string | null {
 }
 
 export function isCorrect(task: Task, input: string): boolean {
+  if (task.leadingEquals) input = input.replace(/^\s*=/, "");
   if (task.kind === "term" || task.kind === "point") {
     const got = task.kind === "term" ? parseTerm(input) : parsePoint(input);
     const want = task.answer as [number, number];
@@ -389,7 +401,7 @@ export type Practice = { task: string; answerText: string; steps: string[]; figu
 
 export const practice: Record<string, Practice> = {
   rechnen: { task: "Berechne: 1000 − 6 · 48 + 125", answerText: "837", steps: ["Punkt vor Strich: 6 · 48 = 288.", "1000 − 288 = 712.", "712 + 125 = 837."] },
-  brueche: { task: "In einer Klasse mit 28 Kindern kommen {3/7} mit dem Velo. Wie viele kommen nicht mit dem Velo?", answerText: "16", steps: ["{1/7} von 28 sind 4, {3/7} sind 12.", "28 − 12 = 16."] },
+  brueche: { task: "In einer Klasse mit 32 Kindern kommen {3/8} mit dem Velo. Wie viele kommen nicht mit dem Velo?", answerText: "20 Kinder", steps: ["{1/8} von 32 sind 4, {3/8} sind 12.", "32 − 12 = 20 Kinder kommen nicht mit dem Velo."] },
   groessen: { task: "Wie viele Becher zu 3 dl kann man aus 4,5 Litern füllen?", answerText: "15", steps: ["4,5 l = 45 dl.", "45 : 3 = 15."] },
   proportion: { task: "5 Hefte kosten CHF 12. Wie viel kosten 8 Hefte?", answerText: "CHF 19.20", steps: ["1 Heft kostet 12 : 5 = 2.40 Franken.", "8 · 2.40 = 19.20 Franken."] },
   geometrie: { task: "Ein Rechteck hat den Umfang 40 cm und ist 12 cm lang. Wie gross ist sein Flächeninhalt?", answerText: "96 cm²", steps: ["Länge und Breite zusammen: 40 : 2 = 20 cm.", "Breite: 20 − 12 = 8 cm.", "Fläche: 12 cm · 8 cm = 96 cm²."] },

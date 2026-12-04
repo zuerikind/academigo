@@ -62,6 +62,7 @@ export const articles: ArticleMeta[] = [
   {
     ...base,
     slug: "gymipruefung-mathe-stoff",
+    updated: "2026-12-04",
     title: "Was kommt an der Gymiprüfung in Mathe dran?",
     seoTitle: "Gymiprüfung Mathe Zürich: Was kommt dran?",
     description: "Der Mathestoff der ZAP im Kanton Zürich für Lang- und Kurzgymnasium: Themen, Dauer, Hilfsmittel und wie man damit übt.",
@@ -110,6 +111,7 @@ export const articles: ArticleMeta[] = [
   {
     ...base,
     slug: "alte-gymipruefungen-ueben",
+    updated: "2026-12-04",
     title: "Alte Gymiprüfungen richtig üben und auswerten",
     seoTitle: "Alte Gymiprüfungen üben und richtig auswerten",
     description: "So wird aus einer alten ZAP eine nützliche Probe: Zeiten und Hilfsmittel, Fehler nach Ursache sortieren und das Resultat richtig einordnen.",
