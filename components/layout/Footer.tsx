@@ -1,7 +1,7 @@
 import { ConsentReset } from "@/components/analytics/Analytics";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
-import { legalReady } from "@/config/legal";
+import { legalVisible } from "@/config/legal";
 import { siteConfig } from "@/config/site";
 import { appLoginUrl, appSignupUrl } from "@/lib/app-links";
 import { localePath } from "@/lib/i18n/navigation";
@@ -113,7 +113,7 @@ export function Footer({
           <p className="text-center text-xs text-white/65">
             © {year} {common.brand}. {footer.copyright} {meta.footerSeo}
           </p>
-          {legalReady && (
+          {legalVisible && (
             <p className="mt-3 flex justify-center gap-4 text-xs text-white/65">
               <Link href="/de/impressum" className="underline hover:text-white">Impressum</Link>
               <Link href="/de/datenschutz" className="underline hover:text-white">Datenschutz</Link>

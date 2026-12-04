@@ -1,9 +1,9 @@
 /**
  * Details for Impressum and Datenschutzerklärung. Only confirmed values.
- * As long as a required field is empty, both pages answer 404 and the footer
- * shows no link to them.
+ * As long as a required field is empty, production answers 404 on both pages and
+ * the footer shows no link to them. Protected Vercel previews show them as a draft.
  */
-export const legal = {
+const details = {
   /** Name of the person or company running the site. Required. */
   operator: "",
   /** e.g. "Einzelunternehmen"; leave empty if there is nothing to state. */
@@ -25,4 +25,13 @@ export const legal = {
   approved: "",
 };
 
-export const legalReady = [legal.operator, legal.street, legal.city, legal.mailbox, legal.retention, legal.approved].every(Boolean);
+const required = ["operator", "street", "city", "mailbox", "retention", "approved"] as const;
+
+export const legalReady = required.every((key) => details[key]);
+export const legalDraft = !legalReady && process.env.VERCEL_ENV === "preview";
+export const legalVisible = legalReady || legalDraft;
+
+/** In a draft, missing required details are marked instead of left blank. */
+export const legal = legalDraft
+  ? { ...details, ...Object.fromEntries(required.filter((key) => !details[key]).map((key) => [key, "[noch offen]"])) }
+  : details;

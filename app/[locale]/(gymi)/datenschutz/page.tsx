@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Block, PageShell } from "@/components/gymi/blocks";
-import { legal, legalReady } from "@/config/legal";
+import { legal, legalDraft, legalVisible } from "@/config/legal";
 import { pageMetadata } from "@/lib/seo";
 
 const path = "/de/datenschutz";
@@ -10,9 +10,10 @@ export const metadata = pageMetadata({ locale: "de", path, title: "Datenschutzer
 // Written for a site without analytics and without enquiry forms. Extend it before
 // NEXT_PUBLIC_GA_ID or the mail settings are set.
 export default function Page() {
-  if (!legalReady) notFound();
+  if (!legalVisible) notFound();
   return (
     <PageShell crumbs={[{ name: "Datenschutz", path }]} title="Datenschutzerklärung" lead={<p>Für die Website www.academigo.xyz. Stand: {legal.approved}.</p>}>
+      {legalDraft && <p role="note"><strong>Entwurf zur Prüfung, noch nicht freigegeben.</strong></p>}
       <Block title="Verantwortlich">
         <p>{legal.operator}, {legal.street}, {legal.city}, Schweiz. E-Mail: <a href={`mailto:${legal.email}`}>{legal.email}</a></p>
       </Block>
