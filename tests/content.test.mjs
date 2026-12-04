@@ -96,6 +96,8 @@ test("internal links point to existing routes", () => {
     ...gymiPages.map((p) => p.path),
     "/de/gymi-mathe-check/langgymnasium",
     "/de/gymi-mathe-check/kurzgymnasium",
+    "/de/impressum",
+    "/de/datenschutz",
     ...articles.map((a) => `/de/ratgeber/${a.slug}`),
   ]);
   const files = ["app", "components", "content", "messages"].flatMap((dir) =>
