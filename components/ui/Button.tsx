@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 type ButtonVariant =
@@ -48,6 +49,8 @@ type ButtonProps = {
   shape?: ButtonShape;
   className?: string;
   external?: boolean;
+  /** false: do not load the target's code in advance. */
+  prefetch?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
   fullWidth?: boolean;
@@ -61,6 +64,7 @@ export function Button({
   shape = "pill",
   className,
   external,
+  prefetch,
   onClick,
   type = "button",
   fullWidth,
@@ -87,7 +91,11 @@ export function Button({
         <a
           href={href}
           target="_blank"
-          rel="noopener noreferrer"
+          rel={
+            href.startsWith(siteConfig.links.appOrigin)
+              ? "noopener"
+              : "noopener noreferrer"
+          }
           className={base}
         >
           {children}
@@ -95,7 +103,7 @@ export function Button({
       );
     }
     return (
-      <Link href={href} className={base}>
+      <Link href={href} prefetch={prefetch} className={base}>
         {children}
       </Link>
     );

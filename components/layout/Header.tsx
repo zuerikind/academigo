@@ -30,6 +30,12 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-50 border-b border-academy-line bg-white/95 backdrop-blur-md">
+      <a
+        href="#inhalt"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow-pop"
+      >
+        {common.aria.skipToContent}
+      </a>
       <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center gap-3 px-5 py-2 sm:px-8 lg:gap-4 lg:px-10">
         <Link
           href={localePath(locale)}
@@ -42,6 +48,9 @@ export function Header({
           className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex"
           aria-label={common.aria.mainNav}
         >
+          <Link href={dict.gymi.checkLink.href} className="whitespace-nowrap text-[13px] font-semibold text-ink-brand-deep">
+            {dict.gymi.checkLink.label}
+          </Link>
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -54,6 +63,12 @@ export function Header({
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <Link
+            href={dict.gymi.links[0].href}
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-fill-brand-tint px-3 text-[13px] font-semibold text-ink-brand-deep"
+          >
+            {dict.gymi.navLabel}
+          </Link>
           <LanguageSwitcher
             locale={locale}
             ariaLabel={common.aria.languageSwitch}
@@ -64,7 +79,7 @@ export function Header({
           </div>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-academy-navy lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-academy-navy xl:hidden"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-label={open ? common.aria.closeMenu : common.aria.openMenu}
@@ -76,14 +91,27 @@ export function Header({
 
       <div
         className={cn(
-          "overflow-hidden border-t border-academy-line bg-white lg:hidden",
-          open ? "max-h-[720px]" : "max-h-0",
+          "border-t border-academy-line bg-white xl:hidden",
+          open
+            ? "max-h-[calc(100dvh-5rem)] overflow-y-auto"
+            : "invisible max-h-0 overflow-hidden",
         )}
       >
         <nav
           className="flex flex-col gap-1 px-5 py-4"
           aria-label={common.aria.mobileNav}
         >
+          {dict.gymi.links.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setOpen(false)}
+              className="rounded-[10px] px-3 py-3 text-base font-semibold text-ink-brand-deep hover:bg-academy-mist"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <hr className="my-2 border-academy-line" />
           {nav.map((item) => (
             <Link
               key={item.href}

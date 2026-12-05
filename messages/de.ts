@@ -24,8 +24,6 @@ export const de = {
     ogImageAlt:
       "Academigo — Nachhilfe und Lernplattform in der Schweiz",
     twitterTitle: "Academigo — Nachhilfe & Lernplattform",
-    heroImageAlt:
-      "Academigo Schüler-Dashboard mit Lernfortschritt, XP, Aufgaben und Notizen",
     footerSeo:
       "Nachhilfe in der Schweiz — 22 Schulfächer, online und vor Ort.",
   },
@@ -39,7 +37,7 @@ export const de = {
     popular: "Beliebt",
     comingSoon: "Coming Soon",
     buttons: {
-      freeConsultation: "Kostenlose Beratung",
+      freeConsultation: "Per WhatsApp fragen",
       openPlatform: "Zur Plattform",
       registerHint: "Direkt registrieren auf app.academigo.xyz",
       registerStudent: "Schüler/Eltern registrieren",
@@ -57,6 +55,7 @@ export const de = {
       whatsapp: "WhatsApp",
     },
     aria: {
+      skipToContent: "Zum Inhalt springen",
       mainNav: "Hauptnavigation",
       mobileNav: "Mobile Navigation",
       openMenu: "Menü öffnen",
@@ -66,11 +65,33 @@ export const de = {
     },
   },
 
+  gymi: {
+    checkLink: { label: "Mathe-Check", href: "/de/gymi-mathe-check" },
+    navLabel: "Gymivorbereitung",
+    footerTitle: "Gymivorbereitung Zürich",
+    links: [
+      { label: "Gymivorbereitung Zürich", href: "/de/gymivorbereitung-zuerich" },
+      { label: "Langgymnasium", href: "/de/gymivorbereitung-zuerich/langgymnasium" },
+      { label: "Kurzgymnasium", href: "/de/gymivorbereitung-zuerich/kurzgymnasium" },
+      { label: "Gymi-Mathe-Check", href: "/de/gymi-mathe-check" },
+      { label: "Vorbereitungskurs", href: "/de/gymi-vorbereitungskurs-zuerich" },
+      { label: "Gymi-Privatunterricht", href: "/de/gymi-nachhilfe-zuerich" },
+      { label: "Ratgeber", href: "/de/ratgeber" },
+    ],
+  },
+
+  consent: {
+    label: "Cookie-Einwilligung",
+    text: "Dürfen wir mit Google Analytics messen, wie die Website genutzt wird? Ohne Zustimmung wird nichts geladen.",
+    privacy: "Datenschutz",
+    accept: "Zustimmen",
+    decline: "Ablehnen",
+    reset: "Cookie-Einstellungen",
+  },
+
   nav: [
-    { label: "Registrieren", href: "#app" },
-    { label: "System", href: "#system" },
     { label: "Fächer", href: "#subjects" },
-    { label: "Einblicke", href: "#platform" },
+    { label: "Plattform", href: "#platform" },
     { label: "Angebote", href: "#services" },
     { label: "Preise", href: "#pricing" },
     { label: "Ablauf", href: "#process" },
@@ -87,29 +108,56 @@ export const de = {
     copyright: "Alle Rechte vorbehalten.",
   },
 
-  appSignup: {
-    eyebrow: "Plattform",
-    title: "Hier starten",
-    description:
-      "Schüler und Eltern finden Lehrpersonen. Lehrpersonen können sich anmelden und Unterricht anbieten.",
-    signUpStudent: "Schüler/Eltern — Konto erstellen",
-    signUpTeacher: "Lehrperson — Konto erstellen",
-    signIn: "Hast du bereits ein Konto? Login",
-  },
 
-  hero: {
-    eyebrow: "Nachhilfe & Lernplattform",
-    title: "Lehrperson finden. Dazwischen weiterlernen.",
-    lead: "Academigo verbindet Nachhilfe mit einer Lernplattform.",
-    subjects:
-      "22 Schulfächer: Mathe, Physik, Sprachen, Geisteswissenschaften, Kunst, Sport. Lehrperson wählen, Lektion buchen, dazwischen auf der Plattform üben.",
-    location: "Online in der ganzen Schweiz. Vor Ort, wo verfügbar.",
-    trust: [
-      { label: "10+ Jahre Erfahrung", icon: "Award" as const },
-      { label: "30+ aktive Schüler", icon: "Users" as const },
-      { label: "Online & vor Ort", icon: "MapPin" as const },
-      { label: "Eigene Lernplattform", icon: "Monitor" as const },
-    ],
+  home: {
+    metaTitle: "Gymiprüfung Zürich: Mathe-Test kostenlos | Academigo",
+    metaDescription: "Mathe-Test zur Gymiprüfung Zürich fürs Lang- und Kurzgymnasium: prüfungsnahe Aufgaben, Auswertung nach Themen und Lösungswege. Kostenlos, ohne Anmeldung.",
+    title: "Kostenloser Mathe-Check für die Gymiprüfung Zürich",
+    lead: "Löse prüfungsnahe Aufgaben und sieh, was du für die Gymiprüfung noch üben kannst.",
+    note: "Kostenlos · Ohne Anmeldung",
+    duration: "ca. {n} Min.",
+    levels: {
+      langgymnasium: {
+        name: "Langgymnasium",
+        audience: "6. Primarklasse",
+        cta: "Langgymi-Check starten",
+        who: "Für Kinder in der 6. Primarklasse, die ins Langgymnasium möchten. Die Aufgaben werden ohne Taschenrechner gelöst.",
+        prep: "Vorbereitung aufs Langgymnasium",
+        source: "Zulassung beim Kanton Zürich: Langgymnasium",
+      },
+      kurzgymnasium: {
+        name: "Kurzgymnasium",
+        audience: "2. oder 3. Sek",
+        cta: "Kurzgymi-Check starten",
+        who: "Für Jugendliche in der 2. oder 3. Sekundarklasse (Abteilung A oder B) oder in einer gleichwertigen Ausbildung. Der Taschenrechner ist erlaubt.",
+        prep: "Vorbereitung aufs Kurzgymnasium",
+        source: "Zulassung beim Kanton Zürich: Kurzgymnasium",
+      },
+    },
+    benefits: ["Ergebnis nach Thema", "Lösungswege ansehen", "Passend weiterüben"],
+    which: { title: "Welcher Check passt zu dir?", overview: "Ablauf und Themen beider Checks" },
+    next: {
+      title: "Wie du danach weiterübst",
+      lead: "Wenn du mehr Begleitung möchtest:",
+      items: [
+        { title: "Weiterüben in Mathetogo", text: "Die Lernplattform zum Unterricht, mit Rückmeldungen zum Lösungsweg. Für den Zugang braucht es ein Login von der Lehrperson.", cta: "Mathetogo zur Gymivorbereitung ansehen", href: "mathetogo" },
+        { title: "Privatunterricht bei Academigo", text: "1:1-Lektionen à 50 Minuten zur Gymivorbereitung, online oder in Zürich.", cta: "Privatunterricht ansehen", href: "/de/gymi-nachhilfe-zuerich" },
+        { title: "Gymivorbereitung", text: "Prüfungsablauf, Stoff, Ratgeber und der aktuelle Stand zum Vorbereitungskurs.", cta: "Zur Gymivorbereitung", href: "/de/gymivorbereitung-zuerich" },
+      ],
+      teachers: "Lehrperson für andere Fächer finden",
+      trust: [{ label: "Lehrpersonen vor Freischaltung geprüft" }, { label: "Ab CHF 79 pro Lektion" }, { label: "Online oder vor Ort" }, { label: "Eigene Lernplattform" }],
+    },
+    faq: {
+      title: "Häufige Fragen",
+      items: [
+        { q: "Was kostet der Mathe-Check?", a: "Nichts. Beide Checks sind kostenlos." },
+        { q: "Brauche ich ein Konto?", a: "Nein. Du kannst ohne Anmeldung starten." },
+        { q: "Wie lange dauert der Check?", a: "Als Richtzeit rund {lang} Minuten fürs Langgymnasium und {kurz} Minuten fürs Kurzgymnasium. Eine Uhr läuft nicht mit." },
+        { q: "Wie unterscheiden sich die beiden Checks?", a: "Jeder Check hat zehn eigene Aufgaben zum Stoff seiner Prüfung. Der Langgymnasium-Check richtet sich an die 6. Primarklasse und wird ohne Taschenrechner gelöst. Der Kurzgymnasium-Check richtet sich an die Sekundarschule und erlaubt den Taschenrechner." },
+        { q: "Was sagt das Ergebnis aus?", a: "Es zeigt, wie die hier geprüften Mathe-Themen gerade sitzen. Zehn Aufgaben decken nicht den ganzen Prüfungsstoff ab, Deutsch wird nicht geprüft, und das Ergebnis ist weder eine Note noch eine Aussage zum Bestehen. Die Aufgaben stammen von Academigo und sind keine Originalaufgaben des Kantons." },
+      ],
+      storage: "Deine Antworten und das Ergebnis liegen nur auf der geöffneten Seite und werden nicht an uns gesendet. Beim Neuladen oder Verlassen sind sie weg.",
+    },
   },
 
   problem: {
@@ -348,29 +396,6 @@ export const de = {
     ],
   },
 
-  testimonials: {
-    title: "Das sagen Schüler",
-    items: [
-      {
-        id: "gymnasiastin-1",
-        quote:
-          "Früher hab ich viel auswendig gelernt. Jetzt verstehe ich endlich, wie es zusammenhängt.",
-        role: "Gymnasiastin",
-      },
-      {
-        id: "gymi-2",
-        quote:
-          "Unterricht plus Plattform – so konnte ich vor der Prüfung genau an meinen Schwächen arbeiten.",
-        role: "Gymivorbereitung",
-      },
-      {
-        id: "parent-3",
-        quote:
-          "Man sieht auf der Plattform, was läuft. Das gibt uns Sicherheit.",
-        role: "Elternteil",
-      },
-    ],
-  },
 
   vision: {
     eyebrow: "Vision",

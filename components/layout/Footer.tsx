@@ -1,3 +1,4 @@
+import { ConsentReset } from "@/components/analytics/Analytics";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
@@ -19,7 +20,7 @@ export function Footer({
   return (
     <footer className="border-t border-[color:var(--brand-deep)] bg-[color:var(--brand-deep)] text-white">
       <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <BrandLogo variant="footer" brandName={common.brand} />
             <p className="mt-5 max-w-md text-[13.5px] leading-relaxed text-white/65">
@@ -27,7 +28,22 @@ export function Footer({
             </p>
           </div>
           <div>
-            <p className="text-meta text-white/55">{footer.navigation}</p>
+            <p className="text-meta !text-white/70">{dict.gymi.footerTitle}</p>
+            <ul className="mt-4 space-y-2">
+              {dict.gymi.links.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-sm text-white/70 transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-meta !text-white/70">{footer.navigation}</p>
             <ul className="mt-4 space-y-2">
               {nav.map((item) => (
                 <li key={item.href}>
@@ -42,7 +58,7 @@ export function Footer({
             </ul>
           </div>
           <div>
-            <p className="text-meta text-white/55">{footer.contact}</p>
+            <p className="text-meta !text-white/70">{footer.contact}</p>
             <ul className="mt-4 space-y-2 text-sm text-white/70">
               <li>
                 <a
@@ -93,9 +109,14 @@ export function Footer({
           </div>
         </div>
         <div className="mt-12 border-t border-white/10 pt-8">
-          <p className="text-center text-xs text-white/50">
+          <p className="text-center text-xs text-white/65">
             © {year} {common.brand}. {footer.copyright} {meta.footerSeo}
           </p>
+          <p className="mt-3 flex justify-center gap-4 text-xs text-white/65">
+            <Link href="/de/impressum" className="underline hover:text-white">Impressum</Link>
+            <Link href="/de/datenschutz" className="underline hover:text-white">Datenschutz</Link>
+          </p>
+          <ConsentReset label={dict.consent.reset} />
         </div>
       </div>
     </footer>

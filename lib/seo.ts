@@ -4,27 +4,13 @@ import { ogImageSize } from "@/lib/og-card";
 import type { Dictionary } from "@/messages/types";
 import type { Locale } from "@/lib/i18n/config";
 
-function openGraphImage(locale: Locale, dict: Dictionary) {
-  return {
-    url: `/${locale}/opengraph-image`,
-    width: ogImageSize.width,
-    height: ogImageSize.height,
-    alt: dict.meta.ogImageAlt,
-    type: "image/png" as const,
-  };
-}
+const organizationId = `${siteConfig.domain}/#organization`;
+const websiteId = `${siteConfig.domain}/#website`;
 
-export function buildPageMetadata(locale: Locale, dict: Dictionary): Metadata {
-  const ogImage = openGraphImage(locale, dict);
-  const pageUrl = `${siteConfig.domain}/${locale}`;
-  const localeTag = locale === "de" ? "de_CH" : "en_CH";
+export const absoluteUrl = (path: string) => `${siteConfig.domain}${path}`;
 
-  const languages: Record<string, string> = {
-    "de-CH": `${siteConfig.domain}/de`,
-    "en-CH": `${siteConfig.domain}/en`,
-    "x-default": `${siteConfig.domain}/de`,
-  };
-
+/** Site-wide defaults. Canonical and Open Graph are set per page. */
+export function buildSiteMetadata(dict: Dictionary): Metadata {
   const verification: Metadata["verification"] = {};
   if (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION) {
     verification.google = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -37,42 +23,18 @@ export function buildPageMetadata(locale: Locale, dict: Dictionary): Metadata {
       template: dict.meta.titleTemplate,
     },
     description: dict.meta.description,
-    keywords: [...dict.meta.keywords],
     applicationName: siteConfig.brand,
     authors: [{ name: siteConfig.brand, url: siteConfig.domain }],
     creator: siteConfig.brand,
     publisher: siteConfig.brand,
     category: dict.meta.category,
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-video-preview": -1,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
+    manifest: "/site.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: siteConfig.brand,
+      statusBarStyle: "default",
     },
-    alternates: {
-      canonical: pageUrl,
-      languages,
-    },
-    openGraph: {
-      type: "website",
-      locale: localeTag,
-      url: pageUrl,
-      siteName: siteConfig.brand,
-      title: dict.meta.ogTitle,
-      description: dict.meta.description,
-      images: [ogImage],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: dict.meta.twitterTitle,
-      description: dict.meta.description,
-      images: [ogImage.url],
-    },
+    formatDetection: { telephone: false },
     icons: {
       icon: [{ url: "/icon.png", type: "image/png" }],
       apple: [{ url: "/apple-icon.png", type: "image/png" }],
@@ -81,60 +43,149 @@ export function buildPageMetadata(locale: Locale, dict: Dictionary): Metadata {
   };
 }
 
-export function buildStructuredDataGraph(
-  locale: Locale,
-  dict: Dictionary,
-): Record<string, unknown> {
-  const pageUrl = `${siteConfig.domain}/${locale}`;
-  const inLanguage = locale === "de" ? "de-CH" : "en";
+export function pageMetadata({
+  locale,
+  path,
+  title,
+  description,
+  ogTitle,
+  index = true,
+  type = "website",
+  languages,
+}: {
+  locale: Locale;
+  /** Path including locale, e.g. /de/ratgeber */
+  path: string;
+  /** Omit to use the site default title. */
+  title?: string;
+  description: string;
+  ogTitle?: string;
+  index?: boolean;
+  type?: "website" | "article";
+  languages?: Record<string, string>;
+}): Metadata {
+  const image = {
+    url: `/${locale}/opengraph-image`,
+    width: ogImageSize.width,
+    height: ogImageSize.height,
+    type: "image/png",
+  };
+  const shareTitle = ogTitle ?? title;
 
+  return {
+    ...(title ? { title } : {}),
+    description,
+    robots: {
+      index,
+      follow: true,
+      googleBot: {
+        index,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
+    alternates: { canonical: absoluteUrl(path), languages },
+    openGraph: {
+      type,
+      locale: locale === "de" ? "de_CH" : "en_CH",
+      url: absoluteUrl(path),
+      siteName: siteConfig.brand,
+      title: shareTitle,
+      description,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: shareTitle,
+      description,
+      images: [image.url],
+    },
+  };
+}
+
+export function buildSiteGraph(locale: Locale, dict: Dictionary) {
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "Organization",
-        "@id": `${siteConfig.domain}/#organization`,
+        "@type": "EducationalOrganization",
+        "@id": organizationId,
         name: siteConfig.brand,
         url: siteConfig.domain,
-        logo: `${siteConfig.domain}/brand/logo-full.png`,
-        image: `${siteConfig.domain}/${locale}/opengraph-image`,
+        logo: absoluteUrl("/brand/logo-full.png"),
         email: siteConfig.seo.email,
         telephone: siteConfig.seo.telephone,
         description: dict.meta.description,
-        areaServed: {
-          "@type": "Country",
-          name: "Switzerland",
-        },
+        areaServed: { "@type": "Country", name: "Switzerland" },
         sameAs: [...siteConfig.seo.sameAs],
       },
       {
         "@type": "WebSite",
-        "@id": `${siteConfig.domain}/#website`,
+        "@id": websiteId,
         url: siteConfig.domain,
         name: siteConfig.brand,
-        description: dict.meta.description,
-        inLanguage,
-        publisher: { "@id": `${siteConfig.domain}/#organization` },
-      },
-      {
-        "@type": "WebPage",
-        "@id": `${pageUrl}#webpage`,
-        url: pageUrl,
-        name: dict.meta.title,
-        description: dict.meta.description,
-        inLanguage,
-        isPartOf: { "@id": `${siteConfig.domain}/#website` },
-        about: { "@id": `${siteConfig.domain}/#organization` },
-      },
-      {
-        "@type": "EducationalOrganization",
-        "@id": `${siteConfig.domain}/#educational-organization`,
-        name: siteConfig.brand,
-        url: pageUrl,
-        description: dict.meta.description,
-        areaServed: "Switzerland",
-        knowsAbout: dict.meta.keywords,
+        inLanguage: locale === "de" ? "de-CH" : "en",
+        publisher: { "@id": organizationId },
       },
     ],
+  };
+}
+
+export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+export function articleJsonLd(article: {
+  path: string;
+  title: string;
+  description: string;
+  published: string;
+  updated: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: article.description,
+    inLanguage: "de-CH",
+    datePublished: article.published,
+    dateModified: article.updated,
+    mainEntityOfPage: absoluteUrl(article.path),
+    image: absoluteUrl("/de/opengraph-image"),
+    author: { "@type": "Organization", name: siteConfig.brand, url: siteConfig.domain },
+    publisher: { "@id": organizationId },
+  };
+}
+
+export function serviceJsonLd(service: {
+  path: string;
+  name: string;
+  description: string;
+  offers: { name: string; priceChf: number }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: service.name,
+    description: service.description,
+    url: absoluteUrl(service.path),
+    provider: { "@id": organizationId },
+    areaServed: { "@type": "AdministrativeArea", name: "Kanton Zürich" },
+    offers: service.offers.map((o) => ({
+      "@type": "Offer",
+      name: o.name,
+      price: o.priceChf,
+      priceCurrency: "CHF",
+    })),
   };
 }

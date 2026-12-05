@@ -41,11 +41,26 @@ npm run dev
 
 CTAs (WhatsApp, Plattform, Beratung) in `config/site.ts`.
 
+## Gymivorbereitung und Ratgeber
+
+| Was | Dateien |
+|-----|---------|
+| Prüfungsfakten, Quellen, Prüfdatum, Kursbuchungs-URL | `config/gymi.ts` |
+| Mathe-Check-Aufgaben | `data/mathcheck.ts` |
+| Artikel (Metadaten / Texte) | `content/ratgeber/meta.ts`, `content/ratgeber/<slug>.tsx` |
+
+Neuer Artikel: Eintrag in `meta.ts`, Datei `<slug>.tsx`, Zeile in `content/ratgeber/index.ts`. `npm test` prüft Metadaten, Links und Rechenlösungen.
+
+**Inhalte aktuell halten:** `npm run content:review` meldet fällige Artikel-Reviews und eine abgelaufene Prüfungssaison (Exit-Code 1). Nach jeder Prüfung `zap` in `config/gymi.ts`, Jahrzahlen in Titeln (`content/ratgeber/meta.ts`, Texte) und die Wochen im Lernplan umstellen; URLs bleiben.
+
+
 ## Build
 
 ```bash
 npm run build
 npm run lint
+npm run typecheck
+npm test
 ```
 
 ## Deploy auf Vercel

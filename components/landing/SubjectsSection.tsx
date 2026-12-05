@@ -1,7 +1,6 @@
 import { Section } from "@/components/ui/Section";
 import { SubjectCard } from "@/components/ui/SubjectCard";
 import { Badge } from "@/components/ui/Badge";
-import { AnimatedGrid, AnimatedItem } from "@/components/ui/AnimatedGrid";
 import { subjectIcons } from "@/lib/subjects";
 import type { Dictionary } from "@/messages/types";
 
@@ -15,19 +14,19 @@ export function SubjectsSection({
   return (
     <Section id="subjects" title={dict.title} subtitle={dict.subtitle} variant="mist">
       <div className="grid gap-8 lg:grid-cols-[1fr_300px] lg:gap-10">
-        <AnimatedGrid className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {dict.active.map((subject) => (
-            <AnimatedItem key={subject.id}>
+            <div key={subject.id}>
               <SubjectCard
                 name={subject.name}
                 description={subject.description}
                 icon={subjectIcons[subject.id]}
               />
-            </AnimatedItem>
+            </div>
           ))}
-        </AnimatedGrid>
+        </div>
 
-        <AnimatedItem>
+        <div>
           <aside className="flex h-full flex-col rounded-2xl border border-dashed border-[color:var(--brand)]/30 bg-[color:var(--brand-tint)]/40 p-6 sm:p-7">
             <Badge>{common.comingSoon}</Badge>
             <p className="text-subheading mt-5 text-academy-navy">
@@ -45,7 +44,7 @@ export function SubjectsSection({
               ))}
             </ul>
           </aside>
-        </AnimatedItem>
+        </div>
       </div>
     </Section>
   );

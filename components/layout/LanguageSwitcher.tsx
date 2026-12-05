@@ -1,10 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { localeLabels, locales, type Locale } from "@/lib/i18n/config";
 import { localePath } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
 
 export function LanguageSwitcher({
   locale,
@@ -15,15 +20,12 @@ export function LanguageSwitcher({
   ariaLabel: string;
   className?: string;
 }) {
-  // Hash only after mount — reading window during render caused SSR/client href mismatch.
-  const [hash, setHash] = useState("");
-
-  useEffect(() => {
-    setHash(window.location.hash);
-    const onHashChange = () => setHash(window.location.hash);
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  // Server snapshot is empty, so SSR and hydration produce the same href.
+  const hash = useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash,
+    () => "",
+  );
 
   return (
     <div

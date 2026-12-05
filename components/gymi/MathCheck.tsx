@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AnimatedRadialChart } from "@/components/gymi/AnimatedRadialChart";
 import { Figure } from "@/components/gymi/Figure";
+import { MathetogoTeaser } from "@/components/gymi/MathetogoTeaser";
 import { Rich } from "@/components/gymi/Rich";
 import { TopicResultsBars } from "@/components/gymi/TopicResultsBars";
 import { Button } from "@/components/ui/Button";
-import { zapSources } from "@/config/gymi";
+import { mathetogoHref, zapSources } from "@/config/gymi";
 import { evaluate, formatHint, minutes, practiceFor, tasks, topics, type Level, type Task } from "@/data/mathcheck";
+import { track } from "@/lib/analytics";
 
 type Run = { phase: "intro" | "running" | "done"; answers: Record<string, string>; attempt: number };
 const fresh: Run = { phase: "intro", answers: {}, attempt: 0 };
@@ -21,9 +24,9 @@ export function MathCheck({ level }: { level: Level }) {
   const [emptyWarning, setEmptyWarning] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
-  // Leaving the page ends the attempt, so "back" cannot bring it back from the browser's page cache.
+  // A page kept in the browser's back/forward cache is emptied, so "back" cannot bring the attempt back.
   useEffect(() => {
-    const clear = () => flushSync(() => setRun(fresh));
+    const clear = (event: PageTransitionEvent) => event.persisted && flushSync(() => setRun(fresh));
     window.addEventListener("pagehide", clear);
     return () => window.removeEventListener("pagehide", clear);
   }, []);
@@ -36,7 +39,9 @@ export function MathCheck({ level }: { level: Level }) {
 
   function start() {
     setEmptyWarning(false);
-    setRun({ phase: "running", answers: {}, attempt: run.attempt + 1 });
+    const attempt = run.attempt + 1;
+    setRun({ phase: "running", answers: {}, attempt });
+    track("gymi_check_start", { level });
   }
 
   function finish(event: React.FormEvent) {
@@ -46,23 +51,27 @@ export function MathCheck({ level }: { level: Level }) {
       return;
     }
     setRun({ ...run, phase: "done" });
+    track("gymi_check_complete", { level });
   }
 
   if (phase === "intro") {
     return (
       <div>
+        {/* Button first: on a small phone it has to be visible without scrolling. */}
+        <div className="mb-4">
+          <Button onClick={start} variant="accent" size="lg">
+            Mathe-Check starten
+          </Button>
+        </div>
         <p>Löse die Aufgaben auf Papier und gib hier nur deine Endergebnisse ein. Behalte dein Blatt, damit du deine Rechnung später mit den Lösungswegen vergleichen kannst.</p>
         <p className="mt-3">
           <strong>Richtzeit: {minutes[level]} Minuten.</strong> Eine Uhr läuft nicht mit. Brüche schreibst du so: 3/4.
         </p>
         <p className="mt-3">Lädst oder schliesst du die Seite oder verlässt du sie, geht dein Versuch verloren.</p>
-        <div className="mt-4">
-          <Button onClick={start} variant="accent" size="lg">
-            Mathe-Check starten
-          </Button>
-        </div>
         <noscript>
-          <p className="mt-3">Für den Check braucht es JavaScript.</p>
+          <p className="mt-3">
+            Für den Check braucht es JavaScript. <Link href="/de/ratgeber/gymipruefung-mathe-beispielaufgaben">Beispielaufgaben mit Lösungswegen</Link> kannst du auch ohne lesen.
+          </p>
         </noscript>
       </div>
     );
@@ -155,6 +164,8 @@ export function MathCheck({ level }: { level: Level }) {
 
       <TopicResultsBars topics={byTopic.map((t) => ({ ...t, label: topics[t.id].label, practiceHref: next.some((n) => n.id === t.id) ? `#ueben-${t.id}` : undefined }))} />
 
+      <MathetogoTeaser href={mathetogoHref} onCtaClick={() => track("gymi_check_mathetogo_click", { level })} />
+
       <section>
         <h3>Dein nächster Schritt</h3>
         {next.length === 0 ? (
@@ -195,6 +206,10 @@ export function MathCheck({ level }: { level: Level }) {
             </ol>
           </>
         )}
+        <p className="mt-4">
+          Danach: <Link href="/de/ratgeber/alte-gymipruefungen-ueben" target="_blank" prefetch={false}>alte Prüfungen richtig üben und auswerten</Link> oder dem{" "}
+          <Link href="/de/ratgeber/gymipruefung-mathe-lernplan" target="_blank" prefetch={false}>8-Wochen-Lernplan</Link> folgen.
+        </p>
       </section>
 
       <section id="loesungen" tabIndex={-1} className="scroll-mt-28 outline-none">
@@ -235,6 +250,15 @@ export function MathCheck({ level }: { level: Level }) {
       <section aria-labelledby="check-prepare-heading" className="rounded-2xl border border-academy-line bg-academy-paper-soft p-5 sm:p-6">
         <h3 id="check-prepare-heading" className="!mt-0">Möchtest du dich gezielt vorbereiten?</h3>
         <p>Bewahre dein Blatt auf. Wenn du später einen Kurs besuchst oder Nachhilfe nimmst, kannst du deine Lösungswege zeigen. So lässt sich direkt besprechen, was dir schon gelingt und wo du noch üben kannst.</p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <Button href={`/de/gymivorbereitung-zuerich/${level}`} external variant="accent" size="lg" className="!no-underline">
+            Gymivorbereitung ansehen
+          </Button>
+          <Button href={`/de/gymi-nachhilfe-zuerich?stufe=${level}#anfrage`} external variant="outline" size="lg" className="!no-underline">
+            Nachhilfe anfragen
+          </Button>
+        </div>
+        <p className="mt-3 text-sm">Beide Seiten öffnen sich in einem neuen Tab. Antworten und Resultate werden nicht mitgegeben.</p>
       </section>
 
       <Button onClick={start} variant="ghost">

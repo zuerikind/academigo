@@ -1,8 +1,4 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import { Container } from "@/components/ui/Container";
-import { fadeUp, getMotionProps } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type SectionVariant = "white" | "mist" | "paper" | "brand";
@@ -35,8 +31,6 @@ export function Section({
   headerClassName?: string;
   centered?: boolean;
 }) {
-  const reducedMotion = useReducedMotion();
-  const motionProps = getMotionProps(!!reducedMotion);
   const onBrand = variant === "brand";
 
   return (
@@ -49,14 +43,12 @@ export function Section({
       )}
     >
       <Container>
-        <motion.header
+        <header
           className={cn(
             "mb-12 sm:mb-14",
             centered && "mx-auto max-w-2xl text-center",
             headerClassName,
           )}
-          variants={reducedMotion ? undefined : fadeUp}
-          {...motionProps}
         >
           {eyebrow && (
             <p
@@ -105,7 +97,7 @@ export function Section({
               {subtitle}
             </p>
           )}
-        </motion.header>
+        </header>
         {children}
       </Container>
     </section>

@@ -2,7 +2,6 @@ import { Check } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { AnimatedGrid, AnimatedItem } from "@/components/ui/AnimatedGrid";
 import { pricingAmounts } from "@/data/pricing";
 import { appPricingUrl } from "@/lib/app-links";
 import type { Locale } from "@/lib/i18n/config";
@@ -26,7 +25,7 @@ export function PricingSection({
       subtitle={pricing.subtitle}
       variant="paper"
     >
-      <AnimatedGrid className="grid items-stretch gap-6 lg:grid-cols-3">
+      <div className="grid items-stretch gap-6 lg:grid-cols-3">
         {pricingAmounts.tiers.map((amount) => {
           const copy = pricing.tiers.find((t) => t.id === amount.id)!;
           const creditLabel =
@@ -35,7 +34,7 @@ export function PricingSection({
               : pricing.creditPlural;
 
           return (
-            <AnimatedItem key={amount.id}>
+            <div key={amount.id}>
               <Card
                 highlight={amount.highlight}
                 className={cn(
@@ -116,10 +115,10 @@ export function PricingSection({
                   </Button>
                 </div>
               </Card>
-            </AnimatedItem>
+            </div>
           );
         })}
-      </AnimatedGrid>
+      </div>
     </Section>
   );
 }

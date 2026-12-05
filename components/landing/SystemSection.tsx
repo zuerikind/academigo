@@ -1,6 +1,5 @@
 import { Section } from "@/components/ui/Section";
 import { FeatureCard } from "@/components/ui/FeatureCard";
-import { AnimatedGrid, AnimatedItem } from "@/components/ui/AnimatedGrid";
 import { BarChart3, GraduationCap, Monitor, ArrowRight } from "lucide-react";
 import type { Dictionary } from "@/messages/types";
 
@@ -18,20 +17,20 @@ export function SystemSection({
       subtitle={dict.subtitle}
       variant="white"
     >
-      <AnimatedGrid className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         {dict.pillars.map((pillar, index) => {
           const Icon = pillarIcons[index];
           return (
-            <AnimatedItem key={pillar.title}>
+            <div key={pillar.title}>
               <FeatureCard
                 icon={<Icon strokeWidth={1.75} aria-hidden />}
                 title={pillar.title}
                 description={pillar.description}
               />
-            </AnimatedItem>
+            </div>
           );
         })}
-      </AnimatedGrid>
+      </div>
 
       <div
         className="mt-14 flex flex-wrap items-center justify-center gap-2 sm:gap-3"
