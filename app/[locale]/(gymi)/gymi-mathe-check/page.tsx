@@ -43,7 +43,7 @@ export default function Page() {
       </Block>
       <Block title="Wie läuft der Check ab?">
         <ol>
-          <li>Plane die Richtzeit ein: {minutes.langgymnasium} Minuten fürs Langgymnasium, {minutes.kurzgymnasium} Minuten fürs Kurzgymnasium. Eine Uhr läuft nicht mit.</li>
+          <li>Plane die Richtzeit ein: {minutes.langgymnasium} Minuten fürs Langgymnasium, {minutes.kurzgymnasium} Minuten fürs Kurzgymnasium. Das sind Richtzeiten für diesen Check. Ein Countdown läuft mit; du kannst ihn einklappen und nach Ablauf weiterarbeiten.</li>
           <li>Löse die Aufgaben auf Papier und gib nur deine Endergebnisse ein.</li>
           <li>Nach dem Auswerten siehst du die geprüften Themen, Lösungswege und Vorschläge zum Weiterüben.</li>
         </ol>

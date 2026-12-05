@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AnimatedRadialChart } from "@/components/gymi/AnimatedRadialChart";
+import { Countdown } from "@/components/gymi/Countdown";
 import { Figure } from "@/components/gymi/Figure";
 import { MathetogoTeaser } from "@/components/gymi/MathetogoTeaser";
 import { Rich } from "@/components/gymi/Rich";
@@ -32,10 +33,11 @@ export function MathCheck({ level }: { level: Level }) {
   }, []);
 
   useEffect(() => {
-    if (phase === "intro") return;
+    // Not on the first visit, only after a change within the check.
+    if (phase === "intro" && run.attempt === 0) return;
     top.current?.focus({ preventScroll: true });
     top.current?.scrollIntoView();
-  }, [phase]);
+  }, [phase, run.attempt]);
 
   function start() {
     setEmptyWarning(false);
@@ -56,16 +58,16 @@ export function MathCheck({ level }: { level: Level }) {
 
   if (phase === "intro") {
     return (
-      <div>
+      <div ref={top} tabIndex={-1} className="scroll-mt-28 outline-none">
         {/* Button first: on a small phone it has to be visible without scrolling. */}
         <div className="mb-4">
           <Button onClick={start} variant="accent" size="lg">
-            Mathe-Check starten
+            Check starten
           </Button>
         </div>
         <p>Löse die Aufgaben auf Papier und gib hier nur deine Endergebnisse ein. Behalte dein Blatt, damit du deine Rechnung später mit den Lösungswegen vergleichen kannst.</p>
         <p className="mt-3">
-          <strong>Richtzeit: {minutes[level]} Minuten.</strong> Eine Uhr läuft nicht mit. Brüche schreibst du so: 3/4.
+          <strong>Richtzeit für diesen Check: {minutes[level]} Minuten.</strong> Der Countdown beginnt, sobald die erste Aufgabe erscheint. Du kannst ihn einklappen und nach Ablauf weiterarbeiten. Brüche schreibst du so: 3/4.
         </p>
         <p className="mt-3">Lädst oder schliesst du die Seite oder verlässt du sie, geht dein Versuch verloren.</p>
         <noscript>
@@ -80,6 +82,7 @@ export function MathCheck({ level }: { level: Level }) {
   if (phase === "running") {
     return (
       <div ref={top} tabIndex={-1} className="scroll-mt-28 outline-none">
+        <Countdown minutes={minutes[level]} />
         <form key={run.attempt} onSubmit={finish} className="space-y-4">
           <ol className="!list-none space-y-4 !pl-0">
             {tasks[level].map((task, i) => (
@@ -106,7 +109,7 @@ export function MathCheck({ level }: { level: Level }) {
                       setRun({ ...run, answers: { ...answers, [task.id]: e.target.value } });
                     }}
                     aria-describedby={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
-                    className="w-40 rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
+                    className="w-40 scroll-mt-48 rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
                     placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
                   />
                   {task.unit && <span className="text-sm">{task.unit}</span>}
@@ -261,7 +264,7 @@ export function MathCheck({ level }: { level: Level }) {
         <p className="mt-3 text-sm">Beide Seiten öffnen sich in einem neuen Tab. Antworten und Resultate werden nicht mitgegeben.</p>
       </section>
 
-      <Button onClick={start} variant="ghost">
+      <Button onClick={() => setRun({ ...fresh, attempt: run.attempt })} variant="ghost">
         Check wiederholen
       </Button>
     </div>

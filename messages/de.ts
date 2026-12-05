@@ -152,7 +152,7 @@ export const de = {
       items: [
         { q: "Was kostet der Mathe-Check?", a: "Nichts. Beide Checks sind kostenlos." },
         { q: "Brauche ich ein Konto?", a: "Nein. Du kannst ohne Anmeldung starten." },
-        { q: "Wie lange dauert der Check?", a: "Als Richtzeit rund {lang} Minuten fürs Langgymnasium und {kurz} Minuten fürs Kurzgymnasium. Eine Uhr läuft nicht mit." },
+        { q: "Wie lange dauert der Check?", a: "Die Richtzeit für diesen Check ist {lang} Minuten fürs Langgymnasium und {kurz} Minuten fürs Kurzgymnasium. Ein Countdown läuft mit. Du kannst ihn einklappen und nach Ablauf weiterarbeiten." },
         { q: "Wie unterscheiden sich die beiden Checks?", a: "Jeder Check hat zehn eigene Aufgaben zum Stoff seiner Prüfung. Der Langgymnasium-Check richtet sich an die 6. Primarklasse und wird ohne Taschenrechner gelöst. Der Kurzgymnasium-Check richtet sich an die Sekundarschule und erlaubt den Taschenrechner." },
         { q: "Was sagt das Ergebnis aus?", a: "Es zeigt, wie die hier geprüften Mathe-Themen gerade sitzen. Zehn Aufgaben decken nicht den ganzen Prüfungsstoff ab, Deutsch wird nicht geprüft, und das Ergebnis ist weder eine Note noch eine Aussage zum Bestehen. Die Aufgaben stammen von Academigo und sind keine Originalaufgaben des Kantons." },
       ],

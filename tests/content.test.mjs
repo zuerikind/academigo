@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { gymiPages, zapSources } from "../config/gymi.ts";
 import { articles } from "../content/ratgeber/meta.ts";
 import { examples } from "../data/beispielaufgaben.ts";
-import { evaluate, parseAnswer, tasks, topics } from "../data/mathcheck.ts";
+import { clockText, evaluate, parseAnswer, secondsLeft, tasks, topics } from "../data/mathcheck.ts";
+import { stimmen } from "../data/stimmen.ts";
 
 function permutations(digits, length) {
   if (length === 0) return 1;
@@ -125,5 +126,24 @@ test("legal pages carry the confirmed operator, no street and no placeholder", (
     assert.ok(text.includes("Omid Shams, Einzelunternehmen") && text.includes("Herrliberg, Schweiz"), name);
     assert.ok(text.includes("index: false"), name);
     assert.doesNotMatch(text, /noch offen|Entwurf|Cloudflare|Sitzungsspeicher|strasse [0-9]|weg [0-9]|8704/i, name);
+  }
+});
+
+test("countdown is computed from the end time and shown as MM:SS", () => {
+  const end = 900_000;
+  assert.equal(clockText(secondsLeft(end, 0)), "15:00");
+  assert.equal(clockText(secondsLeft(end, 600)), "15:00");
+  assert.equal(clockText(secondsLeft(end, 1000)), "14:59");
+  assert.equal(clockText(secondsLeft(end, end - 1)), "00:01");
+  assert.equal(clockText(secondsLeft(end, end + 60_000)), "00:00");
+  const countdown = readFileSync(new URL("../components/gymi/Countdown.tsx", import.meta.url), "utf8");
+  for (const word of ["Storage", "document.cookie", "fetch(", "sendBeacon", "track("]) assert.ok(!countdown.includes(word), word);
+});
+
+test("student voices: at most three, each with name, quote and a Mathetogo source", () => {
+  assert.ok(stimmen.length <= 3);
+  for (const s of stimmen) {
+    assert.ok(s.name && s.quote && s.context.de && s.context.en, s.id);
+    assert.ok(s.source.startsWith("https://www.mathetogo.xyz/"), s.id);
   }
 });

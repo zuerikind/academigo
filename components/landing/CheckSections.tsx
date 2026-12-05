@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { levels } from "@/components/landing/HeroSection";
+import { StimmenSection } from "@/components/landing/StimmenSection";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { TrustStats } from "@/components/ui/TrustStats";
@@ -47,6 +48,8 @@ export function CheckSections({ dict, locale }: { dict: Dictionary["home"]; loca
           <Link href="/de/gymi-mathe-check" className={link}>{dict.which.overview}</Link>
         </p>
       </Section>
+
+      <StimmenSection locale={locale} />
 
       <Section id="gymi" title={dict.next.title}>
         <p className="text-body mt-3 max-w-2xl">{dict.next.lead}</p>

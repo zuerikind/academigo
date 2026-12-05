@@ -152,7 +152,7 @@ export const en = {
       items: [
         { q: "What does the maths check cost?", a: "Nothing. Both checks are free." },
         { q: "Do I need an account?", a: "No. You can start without signing up." },
-        { q: "How long does the check take?", a: "As a guide, about {lang} minutes for the long-term and {kurz} minutes for the short-term check. There is no running clock." },
+        { q: "How long does the check take?", a: "The suggested time for this check is {lang} minutes for the long-term and {kurz} minutes for the short-term version. A countdown runs along. You can fold it away and keep working after it ends." },
         { q: "How do the two checks differ?", a: "Each has ten original tasks on the material of its exam, in German. The long-term check is for 6th-year primary pupils and is solved without a calculator. The short-term check is for secondary school students and allows a calculator." },
         { q: "What does the result tell me?", a: "It shows how the tested maths topics currently stand. Ten tasks do not cover the whole syllabus, German is not tested, and the result is neither a grade nor a statement about passing. The tasks are Academigo's own and not original cantonal exam questions." },
       ],

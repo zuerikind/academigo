@@ -448,3 +448,9 @@ export function evaluate(level: Level, answers: Record<string, string>) {
   });
   return { results, byTopic, correct: results.filter((r) => r.correct).length };
 }
+
+/** Whole seconds until the end time of a countdown, never below zero. */
+export const secondsLeft = (endsAt: number, now: number) => Math.max(0, Math.ceil((endsAt - now) / 1000));
+
+/** Seconds as MM:SS. */
+export const clockText = (seconds: number) => [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
