@@ -147,3 +147,12 @@ test("student voices: at most three, each with name, quote and a Mathetogo sourc
     assert.ok(s.source.startsWith("https://www.mathetogo.xyz/"), s.id);
   }
 });
+
+test("released voices: Ruby first, each video with poster and German captions", () => {
+  assert.deepEqual(stimmen.map((s) => s.name), ["Ruby", "Una"]);
+  for (const { video } of stimmen) {
+    const url = (suffix) => new URL(`../public/videos/${video.file}${suffix}`, import.meta.url);
+    for (const suffix of [".mp4", "-poster.jpg", ".de.vtt"]) assert.ok(readFileSync(url(suffix)).length > 500, video.file + suffix);
+    assert.ok(readFileSync(url(".de.vtt"), "utf8").startsWith("WEBVTT"));
+  }
+});

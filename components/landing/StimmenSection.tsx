@@ -1,10 +1,11 @@
+import { StimmenVideo } from "@/components/landing/StimmenVideo";
 import { Container } from "@/components/ui/Container";
 import { stimmen } from "@/data/stimmen";
 import type { Locale } from "@/lib/i18n/config";
 
 const text = {
-  de: { title: "Das sagen Schülerinnen und Schüler", origin: "Stimmen aus dem Unterricht bei Mathetogo", source: "Quelle auf Mathetogo", original: "", translated: "" },
-  en: { title: "What students say", origin: "Voices from lessons at Mathetogo", source: "Source on Mathetogo (German site)", original: "Original in German", translated: "Translated from German" },
+  de: { title: "Das sagen Schülerinnen und Schüler", origin: "Stimmen aus dem Unterricht bei Mathetogo", source: "Quelle auf Mathetogo", original: "", translated: "", play: "Video von {name} abspielen ({seconds} Sekunden)" },
+  en: { title: "What students say", origin: "Voices from lessons at Mathetogo", source: "Source on Mathetogo (German site)", original: "Video, captions and quote: original in German", translated: "Translated from German", play: "Play the video by {name} ({seconds} seconds, in German)" },
 };
 
 export function StimmenSection({ locale }: { locale: Locale }) {
@@ -15,13 +16,14 @@ export function StimmenSection({ locale }: { locale: Locale }) {
       <Container>
         <h2 id="stimmen-titel" className="text-heading text-academy-navy">{t.title}</h2>
         <p className="text-body mt-2">{t.origin}</p>
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        <ul className="mt-6 grid max-w-3xl gap-4 md:grid-cols-2">
           {stimmen.map((s) => {
             const translated = locale === "en" && s.english;
             return (
               <li key={s.id}>
                 <figure className="flex h-full flex-col rounded-2xl border border-academy-line bg-white p-5 shadow-card">
-                  <blockquote cite={s.source} lang={translated ? "en" : "de"} className="text-body flex-1 !text-academy-navy">
+                  {s.video && <StimmenVideo file={s.video.file} label={t.play.replace("{name}", s.name).replace("{seconds}", String(s.video.seconds))} />}
+                  <blockquote cite={s.source} lang={translated ? "en" : "de"} className="text-body mt-4 flex-1 !text-academy-navy">
                     <p>{translated ? `“${s.english}”` : `«${s.quote}»`}</p>
                   </blockquote>
                   <figcaption className="mt-4 text-sm text-academy-slate">
