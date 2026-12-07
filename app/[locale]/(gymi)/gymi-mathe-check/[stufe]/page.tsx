@@ -127,9 +127,8 @@ function EnglishEntry({ stufe, parent }: { stufe: Level; parent: string }) {
         <ul>
           <li>Solve the tasks on paper and enter only your final answers here. Keep your sheet so that you can compare your working with the worked solutions later.</li>
           <li>Guide time for this check: <strong>{minutes[stufe]} minutes</strong>. The countdown begins as soon as the first task appears. You can fold it away and keep working after it runs out. Write fractions like this: 3/4.</li>
-          <li>{calculator} {stufe === "kurzgymnasium" ? "Practise with the calculator model you will take to the exam." : "This matches the Langgymnasium exam."}</li>
           <li>If you reload, close or leave the page, or switch the language while the check is open, your attempt is lost. Answers and results are neither stored nor sent.</li>
-          <li>The tasks, answer fields, marking and worked solutions are in German, as in the real exam. This page and the rest of the site stay in English.</li>
+          <li>The tasks, answer fields, marking and worked solutions are in German. This page and the rest of the site stay in English.</li>
         </ul>
         {start.external && <p>The check opens on Mathetogo.</p>}
       </Block>

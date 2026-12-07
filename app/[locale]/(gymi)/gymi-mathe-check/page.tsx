@@ -62,7 +62,7 @@ export default async function Page({ params }: Props) {
               ? `The check for the ${elsewhere} opens on Mathetogo.`
               : "Your answers and the result are neither stored nor sent to us. If you reload or leave the page, the attempt is lost."}
           </p>
-          <p>The tasks, answer fields, marking and worked solutions are in German, as in the real exam. This page and the rest of the site stay in English.</p>
+          <p>The tasks, answer fields, marking and worked solutions are in German. This page and the rest of the site stay in English.</p>
         </Block>
         <Block title="What does the result tell you?">
           <p>It shows how secure the maths topics tested here currently are. Ten tasks do not cover the whole exam syllabus, German is not tested, and neither a grade nor a chance of success can be derived from the result. The tasks are written by Academigo and are not original tasks of the Canton.</p>
