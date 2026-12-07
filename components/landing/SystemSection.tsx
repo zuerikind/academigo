@@ -17,7 +17,7 @@ export function SystemSection({
       subtitle={dict.subtitle}
       variant="white"
     >
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {dict.pillars.map((pillar, index) => {
           const Icon = pillarIcons[index];
           return (

@@ -31,7 +31,7 @@ export function CheckSections({ dict, locale }: { dict: Dictionary["home"]; loca
   return (
     <>
       <Section id="welcher-check" title={dict.which.title}>
-        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {levels.map((level) => (
             <li key={level} className={card}>
               <h3 className="text-subheading text-academy-navy">{dict.levels[level].name}</h3>
@@ -53,7 +53,7 @@ export function CheckSections({ dict, locale }: { dict: Dictionary["home"]; loca
 
       <Section id="gymi" title={dict.next.title}>
         <p className="text-body mt-3 max-w-2xl">{dict.next.lead}</p>
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {dict.next.items.map((item) => (
             <li key={item.title} className={card}>
               <h3 className="text-subheading text-academy-navy">{item.title}</h3>

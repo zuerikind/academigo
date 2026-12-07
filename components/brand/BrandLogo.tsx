@@ -19,7 +19,7 @@ function LogoTile({
     sm: "h-11 w-11 p-1.5",
     md: "h-14 w-14 p-2",
     lg: "h-16 w-16 p-2.5",
-    xl: "min-h-[7rem] min-w-[7rem] p-4 sm:min-h-[8rem] sm:min-w-[8rem] sm:p-5",
+    xl: "max-w-full min-h-[7rem] min-w-[7rem] p-4 sm:min-h-[8rem] sm:min-w-[8rem] sm:p-5",
   };
 
   return (
@@ -50,7 +50,7 @@ export function BrandLogo({
 }: BrandLogoProps) {
   if (variant === "footer") {
     return (
-      <div className={cn("inline-block", className)}>
+      <div className={cn("inline-block max-w-full", className)}>
         <LogoTile size="xl">
           <Image
             src={brandAssetPaths.full}
@@ -59,7 +59,7 @@ export function BrandLogo({
             height={140}
             unoptimized
             priority={priority}
-            className="h-[7.5rem] w-auto max-w-[220px] object-contain"
+            className="h-[7.5rem] w-auto max-w-[min(220px,100%)] object-contain"
             aria-hidden
           />
         </LogoTile>

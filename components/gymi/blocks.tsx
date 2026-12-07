@@ -115,7 +115,7 @@ export function Cards({
   items: { title: string; text: string; href: string; cta: string }[];
 }) {
   return (
-    <ul className="grid gap-4 !list-none !pl-0 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 !list-none !pl-0 sm:grid-cols-2">
       {items.map((item) => (
         <li key={item.title} className="!m-0 list-none">
           <Link

@@ -41,7 +41,7 @@ export function PlatformSection({
       centered={false}
       headerClassName="max-w-2xl text-left"
     >
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,320px)_1fr] lg:gap-10 xl:grid-cols-[minmax(0,360px)_1fr] xl:gap-12">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,320px)_1fr] lg:gap-10 xl:grid-cols-[minmax(0,360px)_1fr] xl:gap-12">
         <aside className="min-w-0 lg:sticky lg:top-28">
           <div className="rounded-2xl border border-academy-line bg-white p-4 shadow-card sm:p-5">
             <ul className="grid grid-cols-2 gap-2 sm:gap-2.5">

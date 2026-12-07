@@ -20,7 +20,7 @@ export function Footer({
   return (
     <footer className="border-t border-[color:var(--brand-deep)] bg-[color:var(--brand-deep)] text-white">
       <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <BrandLogo variant="footer" brandName={common.brand} />
             <p className="mt-5 max-w-md text-[13.5px] leading-relaxed text-white/65">

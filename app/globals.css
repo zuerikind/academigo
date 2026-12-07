@@ -146,8 +146,15 @@ html {
   html { scroll-behavior: auto; }
 }
 
-/* While a check runs, keep the sticky header and timer (134px) and a little space around the field clear when Tab reaches it (Chrome reveals the text line, not the padding). */
-html:has(#check-timer) { scroll-padding: 150px 0 2rem; }
+/* Break inside a word only when it would not fit the column (large text, narrow screens). */
+main { overflow-wrap: anywhere; }
+
+/* Large text can wrap the header to several lines: then it scrolls away instead of taking over the screen. */
+html[data-tall-header] header,
+html[data-tall-check] [data-check-strip] { position: static; }
+
+/* While a check runs, keep the sticky header and timer (134px at normal text size) and a little space around the field clear when Tab reaches it (Chrome reveals the text line, not the padding). */
+html:has(#check-timer) { scroll-padding: calc(var(--site-bar, 72px) + 1px + var(--check-bar, 61px) + 16px) 0 2rem; }
 
 /* Result gauge of the math check: fills up from empty, only if motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {

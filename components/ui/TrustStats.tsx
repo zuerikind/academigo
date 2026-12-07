@@ -6,7 +6,7 @@ export function TrustStats({
   items: readonly { label: string }[];
 }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {items.map((item) => (
         <li key={item.label} className="flex items-start gap-2.5">
           <Check

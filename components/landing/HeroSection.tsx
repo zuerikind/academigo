@@ -12,7 +12,7 @@ export function HeroSection({ dict }: { dict: Dictionary["home"] }) {
     <section className="border-b border-academy-line bg-academy-paper-soft">
       <Container className="py-3 sm:py-14 lg:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-display break-words text-academy-navy max-sm:!text-[1.375rem] max-sm:!leading-tight lg:!text-[3.25rem]">{dict.title}</h1>
+          <h1 className="text-display hyphens-auto break-words text-academy-navy max-sm:!text-[1.375rem] max-sm:!leading-tight lg:!text-[3.25rem]">{dict.title}</h1>
           <p className="text-lead mt-2 max-sm:!text-[0.875rem] max-sm:!leading-snug sm:mt-5">{dict.lead}</p>
           <p className="mt-2 text-sm font-semibold text-ink-brand-deep sm:mt-3">{dict.note}</p>
           <ul className="mx-auto mt-2 grid max-w-xl gap-1.5 sm:mt-6 sm:grid-cols-2 sm:gap-4">

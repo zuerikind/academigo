@@ -109,7 +109,7 @@ export function MathCheck({ level }: { level: Level }) {
                       setRun({ ...run, answers: { ...answers, [task.id]: e.target.value } });
                     }}
                     aria-describedby={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
-                    className="w-40 scroll-mt-48 rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
+                    className="w-40 max-w-full scroll-mt-48 rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
                     placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
                   />
                   {task.unit && <span className="text-sm">{task.unit}</span>}

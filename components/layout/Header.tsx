@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { SignUpCtaGroup } from "@/components/layout/SignUpCtaGroup";
@@ -21,7 +21,29 @@ export function Header({
   locale: Locale;
 }) {
   const [open, setOpen] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const { common, nav } = dict;
+
+  // The bar can wrap to several lines with large text. Share its height so the check timer and the scroll
+  // padding follow it; if it would fill more than 40% of the window it stops being sticky (see globals.css).
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => {
+      const tall = el.offsetHeight > window.innerHeight * 0.4;
+      root.toggleAttribute("data-tall-header", tall);
+      root.style.setProperty("--site-bar", tall ? "0px" : `${el.offsetHeight}px`);
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    window.addEventListener("resize", publish);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", publish);
+    };
+  }, []);
 
   const ctaLabels = {
     student: common.buttons.signUpStudentShort,
@@ -36,7 +58,7 @@ export function Header({
       >
         {common.aria.skipToContent}
       </a>
-      <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center gap-3 px-5 py-2 sm:px-8 lg:gap-4 lg:px-10">
+      <div ref={bar} className="mx-auto flex min-h-[4.5rem] max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 sm:px-8 lg:gap-x-4 lg:px-10">
         <Link
           href={localePath(locale)}
           className="shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand)]/40 focus-visible:ring-offset-2"
@@ -62,7 +84,7 @@ export function Header({
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           <Link
             href={dict.gymi.links[0].href}
             className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-fill-brand-tint px-3 text-[13px] font-semibold text-ink-brand-deep"
@@ -93,7 +115,7 @@ export function Header({
         className={cn(
           "border-t border-academy-line bg-white xl:hidden",
           open
-            ? "max-h-[calc(100dvh-5rem)] overflow-y-auto"
+            ? "max-h-[calc(100dvh-var(--site-bar,4.5rem)-1px)] overflow-y-auto"
             : "invisible max-h-0 overflow-hidden",
         )}
       >

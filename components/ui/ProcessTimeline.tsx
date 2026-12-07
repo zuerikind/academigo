@@ -7,7 +7,7 @@ export function ProcessTimeline({
   steps: Dictionary["process"]["steps"];
 }) {
   return (
-    <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+    <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
       {steps.map((step, index) => (
         <li key={step.title}>
           <StepCard step={step} number={index + 1} isLast={index === steps.length - 1} />

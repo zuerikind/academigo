@@ -40,7 +40,7 @@ export function VisionSection({
           </p>
         </div>
 
-        <ul className="mt-12 grid gap-4 sm:grid-cols-3 sm:gap-5">
+        <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           {dict.pillars.map((pillar, index) => {
             const Icon = pillarIcons[index];
             return (
