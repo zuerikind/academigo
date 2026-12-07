@@ -95,6 +95,7 @@ test("internal links point to existing routes", () => {
   const routes = new Set([
     "/de",
     ...gymiPages.map((p) => p.path),
+    "/de/gymi-guide", // noindex guide page, deliberately not in gymiPages (no nav, no sitemap)
     "/de/gymi-mathe-check/langgymnasium",
     "/de/gymi-mathe-check/kurzgymnasium",
     "/de/impressum",
