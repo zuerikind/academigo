@@ -154,7 +154,7 @@ html[data-tall-header] header,
 html[data-tall-check] [data-check-strip] { position: static; }
 
 /* While a check runs, keep the sticky header and timer (134px at normal text size) and a little space around the field clear when Tab reaches it (Chrome reveals the text line, not the padding). */
-html:has(#check-timer) { scroll-padding: calc(var(--site-bar, 72px) + 1px + var(--check-bar, 61px) + 16px) 0 2rem; }
+html:has(#check-timer) { scroll-padding: calc(var(--site-bar, 72px) + 1px + var(--check-bar, 61px) + 32px) 0 2rem; }
 
 /* Result gauge of the math check: fills up from empty, only if motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
