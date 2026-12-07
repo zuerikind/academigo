@@ -107,8 +107,8 @@ test("internal links point to existing routes", () => {
       .map((f) => new URL(`../${dir}/${f.replaceAll("\\", "/")}`, import.meta.url)),
   );
   for (const file of files) {
-    for (const [, link] of readFileSync(file, "utf8").matchAll(/["'`](\/de\/[a-z0-9/-]+)(?=[?#"'`])/g)) {
-      assert.ok(routes.has(link), `${file.pathname}: ${link}`);
+    for (const [, link] of readFileSync(file, "utf8").matchAll(/["'`](\/(?:de|en)\/[a-z0-9/-]+)(?=[?#"'`])/g)) {
+      assert.ok(routes.has(link.replace(/^\/en\//, "/de/")), `${file.pathname}: ${link}`);
     }
   }
 });
@@ -123,7 +123,7 @@ test("math check keeps the attempt in the open page and offers one next step", (
 test("legal pages carry the confirmed operator, no street and no placeholder", () => {
   for (const name of ["impressum", "datenschutz"]) {
     const text = readFileSync(new URL(`../app/[locale]/(gymi)/${name}/page.tsx`, import.meta.url), "utf8");
-    assert.ok(text.includes("Omid Shams, Einzelunternehmen") && text.includes("Herrliberg, Schweiz"), name);
+    assert.ok(text.includes("Omid Shams") && text.includes("Einzelunternehmen") && text.includes("Herrliberg") && text.includes("Schweiz"), name);
     assert.ok(text.includes("index: false"), name);
     assert.doesNotMatch(text, /noch offen|Entwurf|Cloudflare|Sitzungsspeicher|strasse [0-9]|weg [0-9]|8704/i, name);
   }

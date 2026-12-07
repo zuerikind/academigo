@@ -4,7 +4,7 @@ import { StimmenSection } from "@/components/landing/StimmenSection";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { TrustStats } from "@/components/ui/TrustStats";
-import { mathCheckStart, mathetogoHref, zapSources } from "@/config/gymi";
+import { mathCheckEntry, mathCheckStart, mathetogoHref, zapSources } from "@/config/gymi";
 import { minutes } from "@/data/mathcheck";
 import { siteConfig } from "@/config/site";
 import type { Locale } from "@/lib/i18n/config";
@@ -37,15 +37,15 @@ export function CheckSections({ dict, locale }: { dict: Dictionary["home"]; loca
               <h3 className="text-subheading text-academy-navy">{dict.levels[level].name}</h3>
               <p className="text-body mt-2 flex-1">{dict.levels[level].who}</p>
               <p className="mt-3 flex flex-col items-start">
-                <Link href={mathCheckStart(level).href} prefetch={false} className={link}>{dict.levels[level].cta}</Link>
-                <Link href={`/de/gymivorbereitung-zuerich/${level}`} className={link}>{dict.levels[level].prep}</Link>
+                <Link href={mathCheckEntry(level, locale).href} prefetch={false} className={link}>{dict.levels[level].cta}</Link>
+                <Link href={`/${locale}/gymivorbereitung-zuerich/${level}`} className={link}>{dict.levels[level].prep}</Link>
                 <a href={zapSources[level].href} target="_blank" rel="noopener noreferrer" className={link}>{dict.levels[level].source}</a>
               </p>
             </li>
           ))}
         </ul>
         <p className="mt-3">
-          <Link href="/de/gymi-mathe-check" className={link}>{dict.which.overview}</Link>
+          <Link href={`/${locale}/gymi-mathe-check`} className={link}>{dict.which.overview}</Link>
         </p>
       </Section>
 

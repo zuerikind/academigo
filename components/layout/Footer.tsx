@@ -113,8 +113,8 @@ export function Footer({
             © {year} {common.brand}. {footer.copyright} {meta.footerSeo}
           </p>
           <p className="mt-3 flex justify-center gap-4 text-xs text-white/65">
-            <Link href="/de/impressum" className="underline hover:text-white">Impressum</Link>
-            <Link href="/de/datenschutz" className="underline hover:text-white">Datenschutz</Link>
+            <Link href={`/${locale}/impressum`} className="underline hover:text-white">{locale === "en" ? "Legal notice" : "Impressum"}</Link>
+            <Link href={`/${locale}/datenschutz`} className="underline hover:text-white">{locale === "en" ? "Privacy policy" : "Datenschutz"}</Link>
           </p>
           <ConsentReset label={dict.consent.reset} />
         </div>

@@ -1,21 +1,111 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Actions, Block, Cards, OfficialRegistrationNote, PageShell, Sources, Table } from "@/components/gymi/blocks";
 import { TutorCard } from "@/components/gymi/TutorCard";
-import { zap, zapSources } from "@/config/gymi";
+import { zapFor, zapSources } from "@/config/gymi";
+import { isLocale } from "@/lib/i18n/config";
 import { pageMetadata } from "@/lib/seo";
 
-const path = "/de/gymivorbereitung-zuerich";
+const slug = "gymivorbereitung-zuerich";
 
-export const metadata = pageMetadata({
-  locale: "de",
-  path,
-  title: "Gymivorbereitung Zürich: Lang- und Kurzgymnasium",
-  description: "Gymivorbereitung für die ZAP im Kanton Zürich: kostenloser Mathe-Check, 1:1-Privatunterricht online oder in Zürich und Stand zum Vorbereitungskurs.",
-});
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  return pageMetadata({
+    locale,
+    path: `/${locale}/${slug}`,
+    title: locale === "en" ? "Gymnasium exam preparation in Zurich: long and short Gymnasium" : "Gymivorbereitung Zürich: Lang- und Kurzgymnasium",
+    description:
+      locale === "en"
+        ? "Preparation for the ZAP in the Canton of Zurich: free maths check, 1:1 private tutoring online or in Zurich, and the current status of the preparation course."
+        : "Gymivorbereitung für die ZAP im Kanton Zürich: kostenloser Mathe-Check, 1:1-Privatunterricht online oder in Zürich und Stand zum Vorbereitungskurs.",
+  });
+}
 
-export default function Page() {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const zap = zapFor(locale);
+  const path = `/${locale}/${slug}`;
+  const l = `/${locale}`;
+
+  if (locale === "en") {
+    return (
+      <PageShell
+        locale={locale}
+        crumbs={[{ name: "Gymnasium preparation Zurich", path }]}
+        eyebrow="Central entrance exam (ZAP)"
+        title="Gymnasium exam preparation in Zurich"
+        lead={<p>For children and teenagers taking the entrance exam for the Langgymnasium or the Kurzgymnasium in the Canton of Zurich, and for the parents who support them.</p>}
+        actions={
+          <Actions
+            items={[
+              { label: "Free maths check: choose your level", href: `${l}/gymi-mathe-check`, primary: true },
+              { label: "Request private tutoring", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
+              { label: "Register interest in the course", href: `${l}/gymi-vorbereitungskurs-zuerich` },
+            ]}
+          />
+        }
+      >
+        <Block title="Which exam is coming up?">
+          <Cards
+            items={[
+              { title: "Langgymnasium", text: "From 6th year of primary school. German and mathematics, mathematics without a calculator.", href: `${path}/langgymnasium`, cta: "Preparing for the Langgymnasium" },
+              { title: "Kurzgymnasium", text: "From 2nd or 3rd year of secondary school (Sek, track A or B). Mathematics with an approved calculator.", href: `${path}/kurzgymnasium`, cta: "Preparing for the Kurzgymnasium" },
+            ]}
+          />
+          <p>
+            The next written exam is on <strong>{zap.examDate}</strong>, and registration with the Canton runs from {zap.registration}.{" "}
+            <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>All dates and how the exam works</Link>
+          </p>
+        </Block>
+
+        <Block title="What does Academigo offer?">
+          <Table
+            locale={locale}
+            caption="Academigo offers for Gymnasium exam preparation"
+            head={["", "Maths check", "Private tutoring", "Preparation course"]}
+            rows={[
+              ["Format", "10 tasks in the browser, no account", "1:1 lessons of 50 minutes", "Not yet decided"],
+              ["Subjects", "Mathematics", "Mathematics; German on request, depending on the tutor", "Not yet decided"],
+              ["Location", "Online", "Online or in person in Zurich, subject to availability", "Open"],
+              ["Price", "Free", "From CHF 79 per lesson in a pack of 10, CHF 89 for a single lesson", "Not yet decided"],
+              ["Dates", "Any time", "By arrangement with the tutor", "None currently announced"],
+            ]}
+          />
+          <Actions
+            items={[
+              { label: "Private tutoring and prices", href: `${l}/gymi-nachhilfe-zuerich` },
+              { label: "Status of the preparation course", href: `${l}/gymi-vorbereitungskurs-zuerich` },
+            ]}
+          />
+        </Block>
+
+        <Block title="How do we make a sensible start?">
+          <ol>
+            <li><strong>Find your starting point.</strong> The <Link href={`${l}/gymi-mathe-check`}>maths check</Link> shows which of the topics covered in the check are secure (suggested time 15 minutes for the Langgymnasium, 35 minutes for the Kurzgymnasium). It is optional.</li>
+            <li><strong>Practise under exam conditions.</strong> <Link href={`${l}/ratgeber/alte-gymipruefungen-ueben`}>How to solve and mark past exams properly</Link>, and <Link href={`${l}/ratgeber/gymipruefung-note-berechnen`}>which grade you need</Link>.</li>
+            <li><strong>Make a plan.</strong> The <Link href={`${l}/ratgeber/gymipruefung-mathe-lernplan`}>8-week study plan</Link> spreads the maths content over the time before the exam.</li>
+            <li><strong>Choose support.</strong> What fits depends on the child: <Link href={`${l}/ratgeber/gymivorbereitung-kurs-privatunterricht-selbststudium`}>course, private tutoring or studying independently</Link>.</li>
+          </ol>
+        </Block>
+
+        <Block title="Who teaches?">
+          <TutorCard locale={locale} />
+        </Block>
+
+        <Block title="Official exam registration">
+          <OfficialRegistrationNote locale={locale} />
+        </Block>
+
+        <Sources locale={locale} items={[zapSources.langgymnasium, zapSources.kurzgymnasium]} />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell
+      locale={locale}
       crumbs={[{ name: "Gymivorbereitung Zürich", path }]}
       eyebrow="Zentrale Aufnahmeprüfung (ZAP)"
       title="Gymivorbereitung in Zürich"
@@ -23,9 +113,9 @@ export default function Page() {
       actions={
         <Actions
           items={[
-            { label: "Kostenloser Mathe-Check: Stufe wählen", href: "/de/gymi-mathe-check", primary: true },
-            { label: "Privatunterricht anfragen", href: "/de/gymi-nachhilfe-zuerich#anfrage" },
-            { label: "Kursinteresse anmelden", href: "/de/gymi-vorbereitungskurs-zuerich" },
+            { label: "Kostenloser Mathe-Check: Stufe wählen", href: `${l}/gymi-mathe-check`, primary: true },
+            { label: "Privatunterricht anfragen", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
+            { label: "Kursinteresse anmelden", href: `${l}/gymi-vorbereitungskurs-zuerich` },
           ]}
         />
       }
@@ -39,7 +129,7 @@ export default function Page() {
         />
         <p>
           Die nächste schriftliche Prüfung ist am <strong>{zap.examDate}</strong>, die Anmeldung beim Kanton läuft vom {zap.registration}.{" "}
-          <Link href="/de/ratgeber/gymipruefung-zuerich-termine">Alle Termine und der Ablauf</Link>
+          <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>Alle Termine und der Ablauf</Link>
         </p>
       </Block>
 
@@ -57,30 +147,30 @@ export default function Page() {
         />
         <Actions
           items={[
-            { label: "Privatunterricht und Preise", href: "/de/gymi-nachhilfe-zuerich" },
-            { label: "Stand zum Vorbereitungskurs", href: "/de/gymi-vorbereitungskurs-zuerich" },
+            { label: "Privatunterricht und Preise", href: `${l}/gymi-nachhilfe-zuerich` },
+            { label: "Stand zum Vorbereitungskurs", href: `${l}/gymi-vorbereitungskurs-zuerich` },
           ]}
         />
       </Block>
 
       <Block title="Wie fangen wir sinnvoll an?">
         <ol>
-          <li><strong>Standort bestimmen.</strong> Der <Link href="/de/gymi-mathe-check">Mathe-Check</Link> zeigt, welche der im Check getesteten Themen sitzen (Richtzeit 15 Minuten fürs Lang-, 35 Minuten fürs Kurzgymnasium). Er ist freiwillig.</li>
-          <li><strong>Unter Prüfungsbedingungen üben.</strong> <Link href="/de/ratgeber/alte-gymipruefungen-ueben">Alte Prüfungen richtig lösen und auswerten</Link> und wissen, <Link href="/de/ratgeber/gymipruefung-note-berechnen">welche Note es braucht</Link>.</li>
-          <li><strong>Plan machen.</strong> Der <Link href="/de/ratgeber/gymipruefung-mathe-lernplan">8-Wochen-Lernplan</Link> verteilt den Mathestoff auf die Zeit vor der Prüfung.</li>
-          <li><strong>Begleitung wählen.</strong> Was passt, hängt vom Kind ab: <Link href="/de/ratgeber/gymivorbereitung-kurs-privatunterricht-selbststudium">Kurs, Privatunterricht oder selbstständig üben</Link>.</li>
+          <li><strong>Standort bestimmen.</strong> Der <Link href={`${l}/gymi-mathe-check`}>Mathe-Check</Link> zeigt, welche der im Check getesteten Themen sitzen (Richtzeit 15 Minuten fürs Lang-, 35 Minuten fürs Kurzgymnasium). Er ist freiwillig.</li>
+          <li><strong>Unter Prüfungsbedingungen üben.</strong> <Link href={`${l}/ratgeber/alte-gymipruefungen-ueben`}>Alte Prüfungen richtig lösen und auswerten</Link> und wissen, <Link href={`${l}/ratgeber/gymipruefung-note-berechnen`}>welche Note es braucht</Link>.</li>
+          <li><strong>Plan machen.</strong> Der <Link href={`${l}/ratgeber/gymipruefung-mathe-lernplan`}>8-Wochen-Lernplan</Link> verteilt den Mathestoff auf die Zeit vor der Prüfung.</li>
+          <li><strong>Begleitung wählen.</strong> Was passt, hängt vom Kind ab: <Link href={`${l}/ratgeber/gymivorbereitung-kurs-privatunterricht-selbststudium`}>Kurs, Privatunterricht oder selbstständig üben</Link>.</li>
         </ol>
       </Block>
 
       <Block title="Wer unterrichtet?">
-        <TutorCard />
+        <TutorCard locale={locale} />
       </Block>
 
       <Block title="Offizielle Anmeldung zur Prüfung">
-        <OfficialRegistrationNote />
+        <OfficialRegistrationNote locale={locale} />
       </Block>
 
-      <Sources items={[zapSources.langgymnasium, zapSources.kurzgymnasium]} />
+      <Sources locale={locale} items={[zapSources.langgymnasium, zapSources.kurzgymnasium]} />
     </PageShell>
   );
 }

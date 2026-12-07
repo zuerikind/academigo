@@ -1,25 +1,80 @@
 import { Actions, Block, Cards, PageShell } from "@/components/gymi/blocks";
-import { mathCheckStart } from "@/config/gymi";
+import { mathCheckEntry, mathCheckStart } from "@/config/gymi";
 import { minutes, tasks, topics, type Level } from "@/data/mathcheck";
+import { topicLabelsEn } from "@/data/mathcheck-en";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo";
 
-const path = "/de/gymi-mathe-check";
+type Props = { params: Promise<{ locale: string }> };
 
-export const metadata = pageMetadata({
-  locale: "de",
-  path,
-  title: "Gymi-Mathe-Check: Ablauf und Themen beider Stufen",
-  description: "So läuft der Mathe-Check zur Gymiprüfung Zürich ab: Themen, Richtzeit und Taschenrechnerregel fürs Lang- und Kurzgymnasium und was das Ergebnis aussagt.",
-});
+export async function generateMetadata({ params }: Props) {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return locale === "en"
+    ? pageMetadata({ locale, path: `/en/gymi-mathe-check`, title: "Gymnasium maths check: how it works and what it covers", description: "How the maths check for the Zurich Gymnasium entrance exam works: topics, guide time and calculator rule for the Langgymnasium and the Kurzgymnasium, and what the result tells you. The check itself is in German." })
+    : pageMetadata({ locale, path: `/de/gymi-mathe-check`, title: "Gymi-Mathe-Check: Ablauf und Themen beider Stufen", description: "So läuft der Mathe-Check zur Gymiprüfung Zürich ab: Themen, Richtzeit und Taschenrechnerregel fürs Lang- und Kurzgymnasium und was das Ergebnis aussagt." });
+}
 
-const covered = (level: Level) => [...new Set(tasks[level].map((t) => topics[t.topic].label))].join(", ");
+const covered = (level: Level, locale: Locale) => [...new Set(tasks[level].map((t) => (locale === "en" ? topicLabelsEn[t.topic] : topics[t.topic].label)))].join(", ");
 
-export default function Page() {
-  const lang = mathCheckStart("langgymnasium");
-  const kurz = mathCheckStart("kurzgymnasium");
+export default async function Page({ params }: Props) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const path = `/${locale}/gymi-mathe-check`;
+  const lang = mathCheckEntry("langgymnasium", locale);
+  const kurz = mathCheckEntry("kurzgymnasium", locale);
+
+  if (locale === "en") {
+    const elsewhere = [mathCheckStart("langgymnasium").external && "Langgymnasium", mathCheckStart("kurzgymnasium").external && "Kurzgymnasium"].filter(Boolean).join(" and ");
+    return (
+      <PageShell
+        locale={locale}
+        crumbs={[{ name: "Gymnasium maths check", path }]}
+        eyebrow="Free, no account"
+        title="Gymnasium maths check"
+        lead={<p>A short maths check for everyone preparing for the Gymnasium entrance exam in the Canton of Zurich. Choose your exam. The check itself is in German.</p>}
+        actions={
+          <Actions
+            items={[
+              { label: "Maths check for the Langgymnasium", href: lang.href, primary: true },
+              { label: "Maths check for the Kurzgymnasium", href: kurz.href, primary: true },
+            ]}
+          />
+        }
+      >
+        <Block title="Which check is for whom?">
+          <Cards
+            items={[
+              { title: "Langgymnasium (6th year of primary school)", text: `${tasks.langgymnasium.length} tasks, about ${minutes.langgymnasium} minutes, no calculator: ${covered("langgymnasium", locale)}.`, href: lang.href, cta: "Go to the Langgymnasium check" },
+              { title: "Kurzgymnasium (secondary school)", text: `${tasks.kurzgymnasium.length} tasks, about ${minutes.kurzgymnasium} minutes, calculator allowed: ${covered("kurzgymnasium", locale)}.`, href: kurz.href, cta: "Go to the Kurzgymnasium check" },
+            ]}
+          />
+        </Block>
+        <Block title="How does the check work?">
+          <ol>
+            <li>Plan the guide time: {minutes.langgymnasium} minutes for the Langgymnasium, {minutes.kurzgymnasium} minutes for the Kurzgymnasium. These are guide times for this check. A countdown runs along; you can fold it away and keep working after it runs out.</li>
+            <li>Solve the tasks on paper and enter only your final answers.</li>
+            <li>After marking you see the topics tested, the worked solutions and suggestions for further practice.</li>
+          </ol>
+          <p>
+            {elsewhere
+              ? `The check for the ${elsewhere} opens on Mathetogo.`
+              : "Your answers and the result are neither stored nor sent to us. If you reload or leave the page, the attempt is lost."}
+          </p>
+          <p>The tasks, answer fields, marking and worked solutions are in German, as in the real exam. This page and the rest of the site stay in English.</p>
+        </Block>
+        <Block title="What does the result tell you?">
+          <p>It shows how secure the maths topics tested here currently are. Ten tasks do not cover the whole exam syllabus, German is not tested, and neither a grade nor a chance of success can be derived from the result. The tasks are written by Academigo and are not original tasks of the Canton.</p>
+        </Block>
+      </PageShell>
+    );
+  }
+
   const elsewhere = [lang.external && "Langgymnasium", kurz.external && "Kurzgymnasium"].filter(Boolean).join(" und ");
   return (
     <PageShell
+      locale={locale}
       crumbs={[{ name: "Gymi-Mathe-Check", path }]}
       eyebrow="Kostenlos, ohne Konto"
       title="Gymi-Mathe-Check"
@@ -36,8 +91,8 @@ export default function Page() {
       <Block title="Für wen ist welcher Check?">
         <Cards
           items={[
-            { title: "Langgymnasium (6. Klasse)", text: `${tasks.langgymnasium.length} Aufgaben, rund ${minutes.langgymnasium} Minuten, ohne Taschenrechner: ${covered("langgymnasium")}.`, href: lang.href, cta: "Mathe-Check Langgymnasium starten" },
-            { title: "Kurzgymnasium (Sek)", text: `${tasks.kurzgymnasium.length} Aufgaben, rund ${minutes.kurzgymnasium} Minuten, Taschenrechner erlaubt: ${covered("kurzgymnasium")}.`, href: kurz.href, cta: "Mathe-Check Kurzgymnasium starten" },
+            { title: "Langgymnasium (6. Klasse)", text: `${tasks.langgymnasium.length} Aufgaben, rund ${minutes.langgymnasium} Minuten, ohne Taschenrechner: ${covered("langgymnasium", locale)}.`, href: lang.href, cta: "Mathe-Check Langgymnasium starten" },
+            { title: "Kurzgymnasium (Sek)", text: `${tasks.kurzgymnasium.length} Aufgaben, rund ${minutes.kurzgymnasium} Minuten, Taschenrechner erlaubt: ${covered("kurzgymnasium", locale)}.`, href: kurz.href, cta: "Mathe-Check Kurzgymnasium starten" },
           ]}
         />
       </Block>

@@ -71,6 +71,11 @@ export function pageMetadata({
     type: "image/png",
   };
   const shareTitle = ogTitle ?? title;
+  // Every public page exists in both languages under the same path after /de or /en.
+  const rest = path.replace(/^\/(de|en)(?=\/|$)/, "");
+  const pair = index && !languages && rest !== path
+    ? { "de-CH": absoluteUrl(`/de${rest}`), "en-CH": absoluteUrl(`/en${rest}`), "x-default": absoluteUrl(`/de${rest}`) }
+    : languages;
 
   return {
     ...(title ? { title } : {}),
@@ -85,7 +90,7 @@ export function pageMetadata({
         "max-snippet": -1,
       },
     },
-    alternates: { canonical: absoluteUrl(path), languages },
+    alternates: { canonical: absoluteUrl(path), languages: pair },
     openGraph: {
       type,
       locale: locale === "de" ? "de_CH" : "en_CH",
@@ -151,17 +156,19 @@ export function articleJsonLd(article: {
   description: string;
   published: string;
   updated: string;
+  locale?: Locale;
 }) {
+  const en = article.locale === "en";
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
     description: article.description,
-    inLanguage: "de-CH",
+    inLanguage: en ? "en" : "de-CH",
     datePublished: article.published,
     dateModified: article.updated,
     mainEntityOfPage: absoluteUrl(article.path),
-    image: absoluteUrl("/de/opengraph-image"),
+    image: absoluteUrl(`/${en ? "en" : "de"}/opengraph-image`),
     author: { "@type": "Organization", name: siteConfig.brand, url: siteConfig.domain },
     publisher: { "@id": organizationId },
   };

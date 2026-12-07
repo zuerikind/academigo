@@ -1,13 +1,14 @@
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { mathCheckStart } from "@/config/gymi";
+import { mathCheckEntry } from "@/config/gymi";
 import { minutes, type Level } from "@/data/mathcheck";
+import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/messages/types";
 
 export const levels: Level[] = ["langgymnasium", "kurzgymnasium"];
 
 /** The free math check is the main action: both entries directly under the heading. */
-export function HeroSection({ dict }: { dict: Dictionary["home"] }) {
+export function HeroSection({ dict, locale }: { dict: Dictionary["home"]; locale: Locale }) {
   return (
     <section className="border-b border-academy-line bg-academy-paper-soft">
       <Container className="py-3 sm:py-14 lg:py-16">
@@ -18,7 +19,7 @@ export function HeroSection({ dict }: { dict: Dictionary["home"] }) {
           <ul className="mx-auto mt-2 grid max-w-xl gap-1.5 sm:mt-6 sm:grid-cols-2 sm:gap-4">
             {levels.map((level) => (
               <li key={level}>
-                <Button href={mathCheckStart(level).href} prefetch={false} variant="accent" size="lg" fullWidth className="text-center max-sm:!min-h-11">
+                <Button href={mathCheckEntry(level, locale).href} prefetch={false} variant="accent" size="lg" fullWidth className="text-center max-sm:!min-h-11">
                   {dict.levels[level].cta}
                 </Button>
                 <p className="mt-0.5 text-xs text-academy-slate">

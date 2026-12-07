@@ -6,12 +6,13 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { breadcrumbJsonLd } from "@/lib/seo";
-import { zap } from "@/config/gymi";
+import { zapFor } from "@/config/gymi";
+import type { Locale } from "@/lib/i18n/config";
 
 export type Crumb = { name: string; path: string };
 
-export function formatDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("de-CH", {
+export function formatDate(iso: string, locale: Locale = "de") {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale === "en" ? "en-GB" : "de-CH", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -20,6 +21,7 @@ export function formatDate(iso: string) {
 }
 
 export function PageShell({
+  locale,
   crumbs,
   eyebrow,
   title,
@@ -27,6 +29,7 @@ export function PageShell({
   actions,
   children,
 }: {
+  locale: Locale;
   crumbs: Crumb[];
   eyebrow?: string;
   title: string;
@@ -34,13 +37,14 @@ export function PageShell({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const trail = [{ name: "Startseite", path: "/de" }, ...crumbs];
+  const en = locale === "en";
+  const trail = [{ name: en ? "Home" : "Startseite", path: `/${locale}` }, ...crumbs];
   return (
     <main id="inhalt" className="flex-1">
       <JsonLd data={breadcrumbJsonLd(trail)} />
       <div className="border-b border-academy-line bg-academy-paper-soft">
-        <Container className="max-w-4xl py-8 sm:py-12">
-          <nav aria-label="Brotkrumen">
+        <Container className="max-w-4xl py-5 sm:py-12">
+          <nav aria-label={en ? "Breadcrumb" : "Brotkrumen"}>
             <ol className="flex flex-wrap gap-x-2 gap-y-1 text-[13px] text-academy-slate">
               {trail.map((crumb, i) => (
                 <li key={crumb.path} className="flex gap-2">
@@ -58,7 +62,7 @@ export function PageShell({
               ))}
             </ol>
           </nav>
-          {eyebrow && <p className="text-meta-brand mt-6">{eyebrow}</p>}
+          {eyebrow && <p className="text-meta-brand mt-4 sm:mt-6">{eyebrow}</p>}
           <h1 className="text-display mt-3 hyphens-auto break-words text-academy-navy">{title}</h1>
           <div className="text-lead mt-4 max-w-2xl">{lead}</div>
           {actions && <div className="mt-7">{actions}</div>}
@@ -134,10 +138,12 @@ export function Cards({
 
 /** Comparison table that scrolls inside its own box on narrow screens. */
 export function Table({
+  locale = "de",
   caption,
   head,
   rows,
 }: {
+  locale?: Locale;
   caption: string;
   head: string[];
   rows: string[][];
@@ -150,7 +156,7 @@ export function Table({
           <tr>
             {head.map((cell, i) => (
               <th key={i} scope="col" className="px-4 py-3 font-semibold text-academy-navy">
-                {cell || <span className="sr-only">Merkmal</span>}
+                {cell || <span className="sr-only">{locale === "en" ? "Feature" : "Merkmal"}</span>}
               </th>
             ))}
           </tr>
@@ -175,10 +181,12 @@ export function Table({
 }
 
 export function Example({
+  locale = "de",
   title,
   task,
   steps,
 }: {
+  locale?: Locale;
   title: string;
   task: string;
   steps: string[];
@@ -191,7 +199,7 @@ export function Example({
       </p>
       <details className="mt-3">
         <summary className="cursor-pointer py-2 text-sm font-semibold text-ink-brand-deep">
-          Lösungsweg anzeigen
+          {locale === "en" ? "Show solution" : "Lösungsweg anzeigen"}
         </summary>
         <ol>
           {steps.map((step) => (
@@ -206,22 +214,27 @@ export function Example({
 }
 
 export function Sources({
+  locale = "de",
   items,
-  checkedOn = zap.checkedOn,
+  checkedOn = zapFor("de").checkedOn,
 }: {
-  items: readonly { label: string; href: string }[];
+  locale?: Locale;
+  items: readonly { label: string; en?: string; href: string }[];
   checkedOn?: string;
 }) {
+  const en = locale === "en";
   return (
-    <aside className="rounded-2xl bg-academy-mist p-5" aria-label="Quellen">
-      <h2 className="text-subheading text-academy-navy">Offizielle Quellen</h2>
-      <p className="text-caption mt-1">Geprüft am {formatDate(checkedOn)}. Verbindlich ist die Seite des Kantons.</p>
+    <aside className="rounded-2xl bg-academy-mist p-5" aria-label={en ? "Sources" : "Quellen"}>
+      <h2 className="text-subheading text-academy-navy">{en ? "Official sources" : "Offizielle Quellen"}</h2>
+      <p className="text-caption mt-1">
+        {en ? `Checked on ${formatDate(checkedOn, locale)}. The Canton's pages are binding. The linked pages are in German.` : `Geprüft am ${formatDate(checkedOn)}. Verbindlich ist die Seite des Kantons.`}
+      </p>
       <ul className="mt-3 space-y-2 text-sm">
         {items.map((item) => (
           <li key={item.href}>
             <a href={item.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-2 text-ink-brand-deep underline underline-offset-2">
               <ExternalLink className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              {item.label}
+              {en ? (item.en ?? item.label) : item.label}
             </a>
           </li>
         ))}
@@ -230,7 +243,19 @@ export function Sources({
   );
 }
 
-export function OfficialRegistrationNote() {
+export function OfficialRegistrationNote({ locale = "de" }: { locale?: Locale }) {
+  const zap = zapFor(locale);
+  if (locale === "en") {
+    return (
+      <p className="rounded-xl border border-[color:var(--brand)]/30 bg-fill-brand-tint p-4 !text-academy-navy">
+        <strong>Important:</strong> An enquiry or booking with Academigo is not a registration for the Gymnasium exam. You register for the exam yourself with the Canton of Zurich ({zap.registration}), in the{" "}
+        <a href="https://www.zap.zh.ch/loginto.php?mode=0&lang=" target="_blank" rel="noopener noreferrer">
+          official ZAP portal (in German)
+        </a>
+        .
+      </p>
+    );
+  }
   return (
     <p className="rounded-xl border border-[color:var(--brand)]/30 bg-fill-brand-tint p-4 !text-academy-navy">
       <strong>Wichtig:</strong> Eine Anfrage oder Buchung bei Academigo ist keine Anmeldung zur Gymiprüfung.

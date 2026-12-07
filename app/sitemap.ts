@@ -6,23 +6,20 @@ import { absoluteUrl } from "@/lib/seo";
 
 /** Only indexable, canonical URLs. Dates come from content, not from build time. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const home = locales.map((locale) => ({
-    url: absoluteUrl(`/${locale}`),
-    alternates: {
-      languages: Object.fromEntries(
-        locales.map((l) => [`${l}-CH`, absoluteUrl(`/${l}`)]),
-      ),
-    },
-  }));
-  // A level page that only hands over to an external check is noindex.
+  // Every page exists in both languages under the same path after /de or /en.
+  const both = (rest: string, lastModified?: string) => {
+    const languages = Object.fromEntries([...locales.map((l) => [`${l}-CH`, absoluteUrl(`/${l}${rest}`)]), ["x-default", absoluteUrl(`/de${rest}`)]]);
+    return locales.map((l) => ({ url: absoluteUrl(`/${l}${rest}`), ...(lastModified ? { lastModified } : {}), alternates: { languages } }));
+  };
+  // The German level page is noindex while it only hands over to an external check; the English one stays.
   const moved = (["langgymnasium", "kurzgymnasium"] as const).filter((level) => mathCheckStart(level).external).map((level) => `/de/gymi-mathe-check/${level}`);
-  const pages = gymiPages.filter((page) => !moved.includes(page.path)).map((page) => ({
-    url: absoluteUrl(page.path),
-    lastModified: page.updated,
-  }));
-  const posts = articles.map((article) => ({
-    url: absoluteUrl(`/de/ratgeber/${article.slug}`),
-    lastModified: article.updated,
-  }));
-  return [...home, ...pages, ...posts];
+  return [
+    ...both(""),
+    ...gymiPages.flatMap((page) => {
+      const rest = page.path.replace(/^\/de/, "");
+      const entries = both(rest, page.updated);
+      return moved.includes(page.path) ? entries.filter((e) => e.url.includes("/en/")) : entries;
+    }),
+    ...articles.flatMap((article) => both(`/ratgeber/${article.slug}`, article.updated)),
+  ];
 }

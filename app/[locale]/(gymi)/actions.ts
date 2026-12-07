@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { siteConfig } from "@/config/site";
-import { deliverInquiry, inquiryMode, parseInquiry, type Offer } from "@/lib/inquiry";
+import { deliverInquiry, inquiryLocale, inquiryMode, parseInquiry, type Offer } from "@/lib/inquiry";
 
 export type InquiryState =
   | { status: "idle" }
@@ -14,7 +14,10 @@ export async function sendInquiry(_prev: InquiryState, data: FormData): Promise<
     ["name", "email", "level", "year", "message"].map((k) => [k, String(data.get(k) ?? "")]),
   );
   const failed = (message: string): InquiryState => ({ status: "error", message, values });
-  const unavailable = "Die Anfrage konnte nicht gesendet werden. Bitte schreib uns per E-Mail oder WhatsApp.";
+  const unavailable =
+    inquiryLocale(data) === "en"
+      ? "The enquiry could not be sent. Please write to us by email or WhatsApp."
+      : "Die Anfrage konnte nicht gesendet werden. Bitte schreib uns per E-Mail oder WhatsApp.";
 
   // Honeypot: humans never see this field.
   // ponytail: no rate limit; mail only reaches our own inbox. Add BotID if spam shows up.

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { mathetogoHref, zapSources } from "@/config/gymi";
 import { evaluate, formatHint, minutes, practiceFor, tasks, topics, type Level, type Task } from "@/data/mathcheck";
 import { track } from "@/lib/analytics";
+import { takeStartHandoff } from "@/lib/start-handoff";
 
 type Run = { phase: "intro" | "running" | "done"; answers: Record<string, string>; attempt: number };
 const fresh: Run = { phase: "intro", answers: {}, attempt: 0 };
@@ -38,6 +39,21 @@ export function MathCheck({ level }: { level: Level }) {
     top.current?.focus({ preventScroll: true });
     top.current?.scrollIntoView();
   }, [phase, run.attempt]);
+
+  // Coming from the English hand-over page: its button is the deliberate start. The one-time note is
+  // consumed here, so reloading, going back or opening the check directly shows the normal intro.
+  useEffect(() => {
+    if (!takeStartHandoff(level)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the one-time note is browser-only, the server cannot read it
+    setRun({ phase: "running", answers: {}, attempt: 1 });
+    track("gymi_check_start", { level });
+  }, [level]);
+
+  // While an attempt exists (running or evaluated) the language switcher warns before it is dropped.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-check-attempt", phase !== "intro");
+    return () => document.documentElement.removeAttribute("data-check-attempt");
+  }, [phase]);
 
   function start() {
     setEmptyWarning(false);

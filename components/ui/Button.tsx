@@ -103,7 +103,7 @@ export function Button({
       );
     }
     return (
-      <Link href={href} prefetch={prefetch} className={base}>
+      <Link href={href} prefetch={prefetch} onClick={onClick} className={base}>
         {children}
       </Link>
     );

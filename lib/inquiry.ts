@@ -10,9 +10,37 @@ export type Inquiry = {
   name: string;
   email: string;
   message: string;
+  /** Language of the page the form was sent from. */
+  locale: InquiryLocale;
 };
 
+export type InquiryLocale = "de" | "en";
+export const inquiryLocale = (data: FormData): InquiryLocale => (data.get("locale") === "en" ? "en" : "de");
+
+const errors = {
+  de: {
+    offer: "Bitte wähle ein Angebot.",
+    level: "Bitte wähle eine Prüfungsstufe.",
+    year: "Bitte wähle ein Prüfungsjahr.",
+    name: "Bitte gib deinen Namen an.",
+    email: "Bitte gib eine gültige E-Mail-Adresse an.",
+    message: "Die Nachricht ist zu lang (höchstens 2000 Zeichen).",
+    consent: "Bitte bestätige, dass wir dich kontaktieren dürfen.",
+  },
+  en: {
+    offer: "Please choose an offer.",
+    level: "Please choose an exam level.",
+    year: "Please choose an exam year.",
+    name: "Please enter your name.",
+    email: "Please enter a valid email address.",
+    message: "The message is too long (2000 characters at most).",
+    consent: "Please confirm that we may contact you.",
+  },
+} as const;
+
 export function parseInquiry(data: FormData): Inquiry | { error: string } {
+  const locale = inquiryLocale(data);
+  const e = errors[locale];
   const text = (key: string) => String(data.get(key) ?? "").trim();
   const offer = text("offer");
   const level = text("level");
@@ -21,19 +49,19 @@ export function parseInquiry(data: FormData): Inquiry | { error: string } {
   const email = text("email");
   const message = text("message");
 
-  if (offer !== "kurs" && offer !== "privatunterricht") return { error: "Bitte wähle ein Angebot." };
+  if (offer !== "kurs" && offer !== "privatunterricht") return { error: e.offer };
   if (level !== "langgymnasium" && level !== "kurzgymnasium" && level !== "offen") {
-    return { error: "Bitte wähle eine Prüfungsstufe." };
+    return { error: e.level };
   }
-  if (!/^(offen|20\d\d)$/.test(year)) return { error: "Bitte wähle ein Prüfungsjahr." };
-  if (name.length < 2 || name.length > 100) return { error: "Bitte gib deinen Namen an." };
+  if (!/^(offen|20\d\d)$/.test(year)) return { error: e.year };
+  if (name.length < 2 || name.length > 100) return { error: e.name };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
-    return { error: "Bitte gib eine gültige E-Mail-Adresse an." };
+    return { error: e.email };
   }
-  if (message.length > 2000) return { error: "Die Nachricht ist zu lang (höchstens 2000 Zeichen)." };
-  if (data.get("consent") !== "on") return { error: "Bitte bestätige, dass wir dich kontaktieren dürfen." };
+  if (message.length > 2000) return { error: e.message };
+  if (data.get("consent") !== "on") return { error: e.consent };
 
-  return { offer, level, year, name, email, message };
+  return { offer, level, year, name, email, message, locale };
 }
 
 /**
@@ -74,8 +102,8 @@ export async function deliverInquiry(inquiry: Inquiry, to: string) {
   await sendMail(
     {
       reply_to: inquiry.email,
-      subject: `Gymi-Anfrage: ${inquiry.offer} (${inquiry.level})`,
-      text: `Angebot: ${inquiry.offer}\nStufe: ${inquiry.level}\nPrüfungsjahr: ${inquiry.year}\nName: ${inquiry.name}\nE-Mail: ${inquiry.email}\n\n${inquiry.message}`,
+      subject: `Gymi-Anfrage: ${inquiry.offer} (${inquiry.level}, ${inquiry.locale})`,
+      text: `Sprache: ${inquiry.locale}\nAngebot: ${inquiry.offer}\nStufe: ${inquiry.level}\nPrüfungsjahr: ${inquiry.year}\nName: ${inquiry.name}\nE-Mail: ${inquiry.email}\n\n${inquiry.message}`,
     },
     to,
     `${inquiry.offer} ${inquiry.level}`,

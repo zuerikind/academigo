@@ -48,7 +48,7 @@ export default async function HomePage({ params }: Props) {
     <>
       <Header dict={dict} locale={raw} />
       <main id="inhalt" className="flex-1">
-        <HeroSection dict={dict.home} />
+        <HeroSection dict={dict.home} locale={raw} />
         <CheckSections dict={dict.home} locale={raw} />
         <ProblemSection dict={dict.problem} />
         <SystemSection dict={dict.system} />
