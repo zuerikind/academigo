@@ -107,7 +107,7 @@ export const tasks: Record<Level, Task[]> = {
     {
       id: "l2",
       topic: "brueche",
-      prompt: "Berechne: {3/4} + {5/8} − {1/2}. Gib das Ergebnis als Bruch an, zum Beispiel 2/3.",
+      prompt: "Berechne: {3/4} + {5/8} − {1/2}. Gib das Ergebnis als Bruch oder als Dezimalzahl an.",
       answer: 7 / 8,
       answerText: "{7/8}",
       steps: ["Alle Brüche auf Achtel erweitern: {6/8} + {5/8} − {4/8}.", "6 + 5 − 4 = 7, also {7/8}."],

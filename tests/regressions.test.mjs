@@ -221,3 +221,12 @@ test("written units, fitting words and one leading = per task", () => {
     for (const input of bad) assert.ok(!isCorrect(find(id), input), `${id}: ${input}`);
   }
 });
+
+test("Langgymnasium task 2 asks for a fraction or a decimal and accepts equal values", () => {
+  const t = task("l2");
+  assert.match(t.prompt, /als Bruch oder als Dezimalzahl an\.$/);
+  for (const input of ["7/8", "14/16", "0,875", "0.875"]) assert.equal(isCorrect(t, input), true, input);
+  assert.equal(isCorrect(t, "0,876"), false);
+  assert.equal(isCorrect(task("k16"), "18/40"), false);
+  assert.match(task("k16").prompt, /gekürzten Bruch/);
+});

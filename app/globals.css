@@ -146,6 +146,9 @@ html {
   html { scroll-behavior: auto; }
 }
 
+/* While a check runs, keep the sticky header and timer (134px) and a little space around the field clear when Tab reaches it (Chrome reveals the text line, not the padding). */
+html:has(#check-timer) { scroll-padding: 150px 0 2rem; }
+
 /* Result gauge of the math check: fills up from empty, only if motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
   .gauge-arc { animation: gauge-fill 0.75s ease-out; }
