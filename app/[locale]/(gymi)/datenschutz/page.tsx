@@ -26,7 +26,7 @@ export default async function Page({ params }: Props) {
 
   if (locale === "en") {
     return (
-      <PageShell locale={locale} crumbs={[{ name: "Privacy policy", path }]} title="Privacy policy" lead={<p>For the website https://www.academigo.xyz. Last updated: 5 December 2026.</p>}>
+      <PageShell locale={locale} crumbs={[{ name: "Privacy policy", path }]} title="Privacy policy" lead={<p>For the website https://www.academigo.xyz. Last updated: 7 December 2026.</p>}>
         <Block title="Controller">
           <p>Omid Shams, sole proprietorship (Academigo), Herrliberg, Switzerland. Email: {mail}</p>
         </Block>
@@ -36,6 +36,7 @@ export default async function Page({ params }: Props) {
         </Block>
         <Block title="The maths check">
           <p>The check needs no account and no contact details. Your entries are used only for the ongoing evaluation on the open page. They are not stored in the browser and are not sent to us or to Vercel. If you reload or close the page or leave it, they are lost.</p>
+          <p>If you start the German check from the English entry page, your browser keeps only the chosen level and the time of your click for this tab, so that the check can start directly. The entry contains no answers and no personal details, is deleted as soon as the check opens and is valid for 15 seconds at most.</p>
         </Block>
         <Block title="Cookies, analytics and forms">
           <p>We currently use no cookies, no analytics or advertising services and no forms for sending data on this website.</p>
@@ -55,7 +56,7 @@ export default async function Page({ params }: Props) {
   }
 
   return (
-    <PageShell locale={locale} crumbs={[{ name: "Datenschutzerklärung", path }]} title="Datenschutzerklärung" lead={<p>Für die Website https://www.academigo.xyz. Stand: 5. Dezember 2026.</p>}>
+    <PageShell locale={locale} crumbs={[{ name: "Datenschutzerklärung", path }]} title="Datenschutzerklärung" lead={<p>Für die Website https://www.academigo.xyz. Stand: 7. Dezember 2026.</p>}>
       <Block title="Verantwortlich">
         <p>Omid Shams, Einzelunternehmen (Academigo), Herrliberg, Schweiz. E-Mail: {mail}</p>
       </Block>
@@ -65,6 +66,7 @@ export default async function Page({ params }: Props) {
       </Block>
       <Block title="Der Mathe-Check">
         <p>Der Check braucht kein Konto und keine Kontaktangaben. Deine Eingaben werden nur für die laufende Auswertung auf der geöffneten Seite verwendet. Sie werden nicht im Browser gespeichert und weder an uns noch an Vercel übermittelt. Lädst oder schliesst du die Seite oder verlässt du sie, gehen sie verloren.</p>
+        <p>Startest du den deutschen Check über die englische Einstiegsseite, merkt sich dein Browser für diesen Tab nur die gewählte Stufe und den Zeitpunkt deines Klicks, damit der Check direkt startet. Der Eintrag enthält keine Antworten und keine Personenangaben, wird gelöscht, sobald der Check sich öffnet, und gilt höchstens 15 Sekunden.</p>
       </Block>
       <Block title="Cookies, Analyse und Formulare">
         <p>Wir setzen auf dieser Website zurzeit keine Cookies, keine Analyse- oder Werbedienste und keine Formulare zum Versenden von Daten ein.</p>
