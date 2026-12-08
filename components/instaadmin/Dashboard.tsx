@@ -10,7 +10,7 @@ type Tone = "ok" | "warn" | "bad" | "info" | "";
 const A = (key: string | null | undefined) => (key ? `/api/instaadmin/asset/${key}` : null);
 const STALE_SYNC_H = 3; // the sync runs hourly; 3 h without a new snapshot is a problem
 const STALE_METRIC_H = 36;
-const TABS = [["planung", "Planung", "Planung"], ["inhalte", "Inhalte", "Inhalte"], ["analyse", "Analyse", "Analyse"], ["loop", "Feedback-Loop", "Loop"]] as const;
+const TABS = [["planung", "Planung", "Planung"], ["inhalte", "Inhalte", "Inhalte"], ["freigabe", "Freigabe", "Freigabe"], ["analyse", "Analyse", "Analyse"], ["tests", "Tests", "Tests"], ["loop", "Feedback-Loop", "Loop"]] as const;
 
 const Badge = ({ children, tone = "" }: { children: React.ReactNode; tone?: Tone }) => <span className={`ia-badge ${tone}`}>{children}</span>;
 const statusTone = (s: string): Tone => (s === "posted" ? "ok" : s === "approved" ? "info" : s === "failed" ? "bad" : "");
@@ -18,13 +18,14 @@ const frameTone = (f: S): Tone => (f.confirmed ? "ok" : f.state === "Fehler" ? "
 const frameLabel = (f: S) => (f.confirmed ? "veröffentlicht" : f.state === "Fehler" ? "fehlgeschlagen" : f.state.startsWith("unklar") ? "unklar" : "offen");
 const zk = (iso?: string | null) => (iso ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "");
 const sortKey = (x: S) => (x.planned_date ? `${x.planned_date} ${x.planned_time ?? "00:00"}` : zk(x.instagram?.posted_at ?? x.posted_at) || "9999");
-const SLOT_TXT: Record<string, string> = { published: "veröffentlicht", scheduled: "freigegeben, geplant", due: "jetzt fällig", needs_approval: "Entwurf, Freigabe offen", missed: "verpasst", empty: "leer, kein Reel", empty_past: "leer, nicht nachgeholt" };
-const SLOT_TONE: Record<string, Tone> = { published: "ok", scheduled: "info", due: "info", needs_approval: "warn", missed: "bad", empty: "warn", empty_past: "bad" };
-const SLOT_FILTER: Record<string, string[]> = { draft: ["needs_approval"], approved: ["scheduled", "due"], posted: ["published"], failed: ["missed", "empty_past", "empty"] };
+const SLOT_TXT: Record<string, string> = { published: "veröffentlicht", scheduled: "freigegeben, geplant", due: "jetzt fällig", needs_approval: "Entwurf, Freigabe offen", held: "zurückgehalten (Korrektur)", changed: "geändert nach Freigabe, zur Prüfung", missed: "verpasst", empty: "leer, kein Reel", empty_past: "leer, nicht nachgeholt" };
+const SLOT_TONE: Record<string, Tone> = { published: "ok", scheduled: "info", due: "info", needs_approval: "warn", held: "bad", changed: "warn", missed: "bad", empty: "warn", empty_past: "bad" };
+const SLOT_FILTER: Record<string, string[]> = { draft: ["needs_approval", "held"], approved: ["scheduled", "due"], posted: ["published"], failed: ["missed", "empty_past", "empty"] };
 const GRACE_MS = 30 * 60_000; // a slot may still run 30 min after its time; later = missed, never made up
 const dayLabel = (d: string) => new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(d + "T12:00:00Z"));
 const storyBadge = (x: S) => (x.status === "posted" ? `Veröffentlicht · ${x.confirmed_frames ?? x.frames.filter((f: S) => f.confirmed).length} von ${x.frames.length} Frames` : x.status_label);
 const storyWhen = (x: S) => (x.posted_at ? `Veröffentlicht ${fmtZurich(x.posted_at)}` : x.planned_date ? `Geplant ${fmtPlanned(x.planned_date, x.planned_time)}` : "kein Termin, manuell nach Freigabe");
+const overlapBadge = (x: S) => (x.story_overlap ? (x.overlap_allowed ? <Badge tone="info">Story + Reel am selben Tag (bewusst erlaubt)</Badge> : <Badge tone="warn">Story-Überschneidung: Reel wird nicht gepostet</Badge>) : null);
 const hasFailed = (x: S) => x.status === "failed" || (x.frames ?? []).some((f: S) => f.state === "Fehler");
 
 function Metric({ label, value, extra, state }: { label: string; value: string | number | null; extra?: string; state?: "zero" }) {
@@ -113,12 +114,12 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <ul className="ia-list">{slotRows.filter((x) => x.date === d).map((x) => { const r = reels.find((q) => q.id === x.reel_id); const isNext = nextId === x.reel_id && sum.next_post?.date === x.date && sum.next_post?.time === x.time;
               return <li key={x.date + x.time}><button className={`ia-row ia-slot ${x.st}`} disabled={!r} onClick={() => r && show("reel", r)} aria-haspopup={r ? "dialog" : undefined}>
                 <span className="when">{x.time} Uhr{isNext && <small>nächster Post</small>}</span>
-                <span className="what"><b>{r ? r.topic : "Kein Reel eingeplant"}</b><span>{r ? `${r.audience?.segment}${r.audience?.level ? ` / ${r.audience.level}` : ""} · ${r.id}` : "Slot ist frei"}</span></span>
-                <Badge tone={SLOT_TONE[x.st]}>{SLOT_TXT[x.st]}</Badge></button></li>; })}</ul></section>)}
+                <span className="what"><b>{r ? r.topic : "Kein Reel eingeplant"}</b><span>{r ? `${r.audience?.segment}${r.audience?.level ? ` / ${r.audience.level}` : ""} · ${r.id}${x.hold ? ` · ${x.hold}` : ""}` : "Slot ist frei"}</span></span>
+                <span className="ia-frames"><Badge tone={SLOT_TONE[x.st]}>{SLOT_TXT[x.st]}</Badge>{overlapBadge(x)}</span></button></li>; })}</ul></section>)}
             {dates.length === 0 && <p className="ia-note">Keine Slots für diesen Filter.</p>}</div>}
           {kind !== "reel" && <><h2 className="ia-label" style={{ marginTop: 18 }}>Story-Sets (eigener Zeitplan)</h2><ul className="ia-list">{storyRows.map((x) => <li key={x.id}><button className="ia-row" onClick={() => show("story", x)} aria-haspopup="dialog">
             <span className="when">{storyWhen(x)}</span>
-            <span className="what"><b>{x.topic}</b><span>Story-Set · {x.audience?.segment ?? "—"}</span><span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span></span>
+            <span className="what"><b>{x.topic}</b><span>{x.format_label ? `Story · ${x.format_label}` : "Story-Set"} · {x.audience?.segment ?? "—"}{x.related_reel ? ` · knüpft an ${x.related_reel} an` : ""}</span><span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span></span>
             <Badge tone={statusTone(x.status)}>{storyBadge(x)}</Badge></button></li>)}{storyRows.length === 0 && <li className="ia-note">Keine Story-Sets für diesen Filter.</li>}</ul></>}
         </> : <ul className="ia-list">
           {shown.length === 0 && <li className="ia-note">Keine Einträge für diesen Filter.</li>}
@@ -138,8 +139,62 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
         <h2 className="ia-label" style={{ marginTop: 20 }}>Story-Sets · {stories.length}</h2><ul className="ia-grid">
           {stories.map((st) => <li key={st.id}><button className="ia-tile" style={{ width: "100%" }} onClick={() => show("story", st)} aria-haspopup="dialog">
             <span className="ia-shot">{A(st.frames[0]?.asset_png) ? <img src={A(st.frames[0].asset_png)!} alt={`Story ${st.topic}, Frame 1`} loading="lazy" /> : "Vorschau fehlt"}</span>
-            <b>{st.topic}</b><Badge tone={statusTone(st.status)}>{storyBadge(st)}</Badge><span className="ia-note" style={{ margin: 0 }}>{storyWhen(st)}</span></button></li>)}
+            <b>{st.topic}</b>{st.format_label && <Badge tone="info">{st.format_label}</Badge>}<Badge tone={statusTone(st.status)}>{storyBadge(st)}</Badge><span className="ia-note" style={{ margin: 0 }}>{storyWhen(st)}</span></button></li>)}
         </ul>
+      </section>}
+
+
+      {tab === "freigabe" && <section id="panel-freigabe" role="tabpanel" aria-labelledby="tab-freigabe" className="ia-section">
+        <h1>Freigabe</h1><p className="ia-lede">Gemeinsame Übersicht: alle Slots mit Reel, Vorschau, Caption, Audio und Mathe-Prüfstatus, danach neue Fassungen und Piloten, die auf deine Freigabe warten. Hier wird nichts freigegeben oder gepostet.</p>
+        {(() => { const ap = (s.approval ?? []) as S[], n = (g: string) => ap.filter((a) => a.group === g).length, review = (s.pending ?? []).length + n("zur_pruefung");
+          return <ul className="ia-list" aria-label="Freigabestand" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="warn">Zur Prüfung</Badge><p className="ia-sub"><b>{review}</b> {review === 1 ? "Fassung" : "Fassungen"}{n("entwurf") > 0 ? " · plus " + n("entwurf") + " Entwurfs-Slots ohne Freigabe" : ""}</p></li>
+            <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="info">Freigegeben und eingeplant</Badge><p className="ia-sub"><b>{n("eingeplant")}</b> Slots</p></li>
+            <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="ok">Von Instagram bestätigt</Badge><p className="ia-sub"><b>{n("bestaetigt")}</b> mit Permalink</p></li>
+            {(n("fehler") + n("unklar")) > 0 && <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="bad">Fehler oder unklar</Badge><p className="ia-sub"><b>{n("fehler") + n("unklar")}</b> Slot, siehe Betrieb</p></li>}</ul>; })()}
+        {(s.pending ?? []).length > 0 && <><h2 className="ia-label" style={{ marginTop: 14 }}>Zur Prüfung · {s.pending.length}</h2><ul className="ia-list">{(s.pending as S[]).map((p) => <li key={p.id} className="ia-card ia-glass">
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            {A(p.preview) && <img src={A(p.preview)!} alt={`Vorschaubild ${p.title}`} style={{ width: 120, aspectRatio: "9/16", objectFit: "cover", borderRadius: 12 }} loading="lazy" />}
+            <div style={{ flex: 1, minWidth: 220 }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge> <Badge>{p.kind}</Badge>
+              <p className="ia-sub">Vorgeschlagener Slot: {p.proposed_slot ? fmtPlanned(p.proposed_slot.date, p.proposed_slot.time) : "offen"}{p.replaces ? ` · ersetzt ${p.replaces}` : ""}</p>
+              <p className="ia-note">Hook: «{p.hook}» · Länge {p.length_s ? fmtSec(p.length_s) : MISSING} · Audio: {p.audio} · Mathe-Prüfung: {p.math_check}</p>
+              {p.note && <p className="ia-note">{p.note}</p>}
+              {(p.versions ?? []).length > 0 ? <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "8px 0" }}>{(p.versions as S[]).map((v) => <figure key={v.key} style={{ margin: 0, flex: "1 1 150px", maxWidth: 240 }}>
+                <figcaption className="ia-note" style={{ margin: "0 0 4px" }}><b>{v.label}</b>{v.sha ? " · Prüfsumme " + v.sha : ""}</figcaption>
+                {A(v.file) ? <video controls playsInline preload="none" poster={A(p.preview) ?? undefined} src={A(v.file)!} style={{ width: "100%", borderRadius: 10 }} /> : <p className="ia-note" style={{ margin: 0 }}>Noch keine Datei: Sprachaufnahme fehlt ({p.voice_file ?? "content/voice/…"}).</p>}</figure>)}</div>
+                : (p.mp4 ?? []).map((m: S) => <details key={m.file}><summary>{m.label}</summary><video controls playsInline preload="none" poster={A(p.preview) ?? undefined} src={A(m.file)!} style={{ maxWidth: 220 }} /></details>)}
+              {A(p.before_after) && <details open><summary>Vorher / Nachher</summary><img src={A(p.before_after)!} alt={"Vorher und Nachher: " + p.title} style={{ width: "100%", maxWidth: 480, borderRadius: 10 }} loading="lazy" /></details>}
+              <details open><summary>Caption{p.caption_sha ? " · Prüfsumme " + p.caption_sha : ""}</summary><pre style={{ whiteSpace: "pre-wrap" }}>{p.caption ?? "fehlt"}</pre></details>
+              <p className="ia-note">Eine Freigabe gilt für genau diese Dateien (Prüfsummen oben). Ändert sich Video, Audiospur oder Caption danach, kommt sie zurück zur Prüfung; Terminänderungen nicht.</p></div></div></li>)}</ul></>}
+        <h2 className="ia-label" style={{ marginTop: 18 }}>Slots im Plan · {(s.approval ?? []).length}</h2>
+        <ul className="ia-list">{(s.approval as S[] ?? []).map((a) => <li key={a.date + a.time} className="ia-card ia-glass">
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            {A(a.preview) ? <img src={A(a.preview)!} alt={`Vorschaubild ${a.topic}`} style={{ width: 80, aspectRatio: "9/16", objectFit: "cover", borderRadius: 10 }} loading="lazy" /> : <span className="ia-shot">Vorschau fehlt</span>}
+            <div style={{ flex: 1, minWidth: 220 }}><b>{fmtPlanned(a.date, a.time)}</b> · {a.reel_id} <Badge tone={SLOT_TONE[a.state]}>{SLOT_TXT[a.state] ?? a.state_label}</Badge>{overlapBadge(a)}
+              {a.hold && <p className="ia-note" style={{ color: "var(--bad)" }}>Zurückgehalten: {a.hold}</p>}
+              {a.outcome && ["fehlgeschlagen", "unklar"].includes(a.outcome) && <p className="ia-note" style={{ color: "var(--bad)" }}>Gesundheitscheck: {a.outcome}</p>}
+              {a.changed_since_approval && <p className="ia-note" style={{ color: "var(--bad)" }}>{a.changed_since_approval}: zurück zur Prüfung.</p>}
+              <p className="ia-note">Audio: {a.audio ?? MISSING} · Stimme: {a.voice ?? MISSING} · Mathe-Prüfung: {a.math_check ?? MISSING}{a.approved_sha ? " · Freigabe gilt für Video " + a.approved_sha.mp4 + " / Caption " + a.approved_sha.caption : ""}{a.permalink ? " · von Instagram bestätigt" : ""}</p>
+              {A(a.mp4) && <details><summary>Video</summary><video controls playsInline preload="none" poster={A(a.preview) ?? undefined} src={A(a.mp4)!} style={{ maxWidth: 220 }} /></details>}
+              <details><summary>Caption</summary><pre>{a.caption ?? "Caption fehlt."}</pre></details></div></div></li>)}</ul>
+        {s.health && <><h2 className="ia-label" style={{ marginTop: 18 }}>Betrieb (lesender Gesundheitscheck)</h2><div className="ia-card ia-glass">
+          <p className="ia-note">Stand {new Date(s.health.generated_at).toLocaleString("de-CH", { timeZone: "Europe/Zurich" })} · {s.health.mode}</p>
+          <p className="ia-sub">Zuletzt bestätigt: {s.health.last_confirmed_publication ? <>{s.health.last_confirmed_publication.reel_id} · <a href={s.health.last_confirmed_publication.permalink} rel="noreferrer" target="_blank">Permalink</a> · Post-ID {s.health.last_confirmed_publication.post_id}</> : MISSING}</p>
+          <p className="ia-sub">Nächster Slot: {s.health.next_slot ? fmtPlanned(s.health.next_slot.date, s.health.next_slot.time) + " · " + s.health.next_slot.reel_id + " · " + s.health.next_slot.state : MISSING}</p>
+          <ul className="ia-list">{(s.health.due_slots ?? []).map((d: S) => <li key={d.date + d.time}><Badge tone={d.confirmed ? "ok" : d.outcome === "übersprungen" ? "info" : "bad"}>{d.outcome}</Badge> {fmtPlanned(d.date, d.time)} {d.reel_id ?? ""} <span className="ia-note">{d.evidence}</span></li>)}</ul>
+          <p className="ia-note">Dashboard-Sync: Snapshot {s.health.dashboard_sync?.snapshot_built_at ?? MISSING}. Insights: {(s.health.insights ?? []).map((i: S) => i.id + " gemessen " + (i.measured_at ?? "nicht")).join("; ") || MISSING}. {s.health.dry_run_note}</p></div></>}
+      </section>}
+
+      {tab === "tests" && <section id="panel-tests" role="tabpanel" aria-labelledby="tab-tests" className="ia-section">
+        <h1>Tests</h1><p className="ia-lede">Eine Hauptvariable pro Test, über vergleichbare Aufgaben und beide Uhrzeiten verteilt. Eine einzelne starke oder schwache Veröffentlichung ändert die Wochenplanung nicht. Gemessen wird nach 48 Stunden und 7 Tagen; fehlende Werte stehen als «nicht erhoben».</p>
+        {(fb.tests ?? []).length === 0 && <p className="ia-card ia-glass ia-sub">Kein Test definiert.</p>}
+        {(fb.tests as S[] ?? []).map((t) => <div key={t.id} className="ia-card ia-glass" style={{ marginTop: 10 }}>
+          <h2>{t.title} <Badge tone={t.status === "im Slot-Plan" ? "info" : "warn"}>{t.status}</Badge></h2>
+          <p className="ia-sub">{t.question}</p>
+          <dl className="ia-dl"><dt>Was ändern wir?</dt><dd>{t.changed}</dd><dt>Was ist passiert?</dt><dd>{t.happened}</dd><dt>Was testen wir als Nächstes?</dt><dd>{t.next}</dd>
+            <dt>Gleich bleibt</dt><dd>{t.constant}</dd><dt>Messgrössen</dt><dd>{(t.metrics ?? []).join(" · ")}</dd><dt>Mindestens</dt><dd>{t.min_per_arm} Beiträge je Variante, bevor wir etwas ableiten (sonst «kleine Stichprobe»)</dd></dl>
+          <ul className="ia-stack">{(t.variants as S[]).map((v, i) => <li key={i} className="ia-item"><b>{v.arm}</b> · {v.date ? fmtPlanned(v.date, v.time) : "Termin offen"} · {v.reel_id ?? v.content ?? "Inhalt fehlt"} {v.planned ? <Badge tone="info">im Plan</Badge> : <Badge tone="warn">nicht im Plan</Badge>}</li>)}</ul></div>)}
+        <p className="ia-note">Messfelder je Beitrag (in den Reel-Details): Zielgruppe, Thema, Hook, Länge, Sprecherformat, Audioformat, CTA, Slot, Messzeitpunkte. Profilbesuche, Mathe-Check-Starts und Kursanfragen sind noch nicht angebunden und stehen deshalb als «nicht erhoben» da.</p>
       </section>}
 
       {tab === "analyse" && <section id="panel-analyse" role="tabpanel" aria-labelledby="tab-analyse" className="ia-section">
@@ -188,9 +243,9 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <p className="ia-note">{fb.inputs?.posted_total ?? 0} veröffentlichte Reels insgesamt.</p>
             {(fb.inputs?.missing_metrics ?? []).map((m: S) => <p key={m.id} className="ia-note">{m.id}: {m.reason}</p>)}</div>
           <div className="ia-card ia-glass"><h2>Nächster Test</h2>
-            <p className="ia-big">{fb.next_test ? fmtPlanned(fb.next_test.date, "18:00") : "keiner geplant"}</p>
-            <p className="ia-sub">{fb.next_test ? `${reels.find((r) => r.id === fb.next_test.reel_id)?.hook ?? fb.next_test.reel_id ?? "noch kein Inhalt"}` : ""}</p>
-            {fb.next_test?.why && <p className="ia-note">{fb.next_test.why}</p>}</div>
+            <p className="ia-big">{fb.next_test ? fmtPlanned(fb.next_test.date, fb.next_test.time ?? "18:00") : "keiner geplant"}</p>
+            {fb.next_test ? <><p className="ia-sub">Reel: {reels.find((r) => r.id === fb.next_test.reel_id)?.hook ?? fb.next_test.reel_id}</p><p className="ia-sub"><b>Getestete Änderung:</b> {fb.next_test.change}</p>{fb.next_test.why && <p className="ia-note">{fb.next_test.why}</p>}</>
+              : <p className="ia-sub">{fb.next_test_note ?? "Kein konkreter Test im aktiven Slot-Plan geplant."} Vorschläge: Tab «Tests».</p>}</div>
           <div className="ia-card ia-glass"><h2>Vorgeschlagene Änderung</h2>
             <ul className="ia-stack">{(fb.proposals ?? []).map((p: S, i: number) => <li key={i} className="ia-item">{p.text}<div className="ia-note">Grund: {p.reason}</div></li>)}{(fb.proposals ?? []).length === 0 && <li className="ia-note">Keine.</li>}</ul></div>
         </div>
@@ -227,6 +282,11 @@ function Detail({ type, x }: { type: "reel" | "story"; x: S }) {
           {(x.instagram?.posted_at ?? x.posted_at) && <><dt>Veröffentlicht</dt><dd>{fmtZurich(x.instagram?.posted_at ?? x.posted_at)}</dd></>}
           {x.hook && <><dt>Hook</dt><dd>«{x.hook}»</dd></>}
           {x.duration_s && <><dt>Länge</dt><dd>{fmtSec(x.duration_s)}</dd></>}
+          {type === "reel" && <><dt>Audio / Stimme</dt><dd>{x.audio_format ?? MISSING} · {x.voice_format ?? MISSING}</dd><dt>Mathe-Prüfung</dt><dd>{x.math_check ?? MISSING}</dd>
+            <dt>Messung</dt><dd>48 Std.: {x.tracking?.measure_48h ? fmtZurich(x.tracking.measure_48h) : "nach Veröffentlichung"} · 7 Tage: {x.tracking?.measure_7d ? fmtZurich(x.tracking.measure_7d) : "nach Veröffentlichung"}</dd>
+            {x.instagram?.posted_at && <><dt>Profilbesuche / Mathe-Check / Kursanfragen</dt><dd>{[x.metrics?.profile_visits, x.metrics?.mathe_check_starts, x.metrics?.course_requests].map((v: number | null) => (v == null ? "nicht erhoben" : v)).join(" · ")}</dd></>}</>}
+          {type === "story" && x.format_label && <><dt>Format</dt><dd>{x.format_label}{x.related_reel ? ` (knüpft an ${x.related_reel} an)` : ""}</dd></>}
+          {x.hold && <><dt>Zurückgehalten</dt><dd style={{ color: "var(--bad)" }}>{x.hold}</dd></>}
           {x.last_error && <><dt>Fehler</dt><dd style={{ color: "var(--bad)" }}>{x.last_error}</dd></>}
         </dl>
         {x.instagram?.permalink && <p style={{ marginTop: 10 }}><a className="ia-link" href={x.instagram.permalink} target="_blank" rel="noreferrer">Auf Instagram öffnen</a></p>}
