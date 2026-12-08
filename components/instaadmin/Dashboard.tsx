@@ -18,6 +18,11 @@ const frameTone = (f: S): Tone => (f.confirmed ? "ok" : f.state === "Fehler" ? "
 const frameLabel = (f: S) => (f.confirmed ? "veröffentlicht" : f.state === "Fehler" ? "fehlgeschlagen" : f.state.startsWith("unklar") ? "unklar" : "offen");
 const zk = (iso?: string | null) => (iso ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "");
 const sortKey = (x: S) => (x.planned_date ? `${x.planned_date} ${x.planned_time ?? "00:00"}` : zk(x.instagram?.posted_at ?? x.posted_at) || "9999");
+const SLOT_TXT: Record<string, string> = { published: "veröffentlicht", scheduled: "freigegeben, geplant", due: "jetzt fällig", needs_approval: "Entwurf, Freigabe offen", missed: "verpasst", empty: "leer, kein Reel", empty_past: "leer, nicht nachgeholt" };
+const SLOT_TONE: Record<string, Tone> = { published: "ok", scheduled: "info", due: "info", needs_approval: "warn", missed: "bad", empty: "warn", empty_past: "bad" };
+const SLOT_FILTER: Record<string, string[]> = { draft: ["needs_approval"], approved: ["scheduled", "due"], posted: ["published"], failed: ["missed", "empty_past", "empty"] };
+const GRACE_MS = 30 * 60_000; // a slot may still run 30 min after its time; later = missed, never made up
+const dayLabel = (d: string) => new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(d + "T12:00:00Z"));
 const hasFailed = (x: S) => x.status === "failed" || (x.frames ?? []).some((f: S) => f.state === "Fehler");
 
 function Metric({ label, value, extra, state }: { label: string; value: string | number | null; extra?: string; state?: "zero" }) {
@@ -61,6 +66,11 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
   ];
   const nextId = sum.next_post?.id;
   const shown = entries.filter((e) => (kind === "alle" || kind === e.type) && (stat === "alle" || (stat === "failed" ? hasFailed(e.item) : e.item.status === stat)));
+  const slots: S[] = s.slots ?? [];
+  const liveSt = (x: S) => { if (x.state === "published" || now == null) return x.state as string; if (now > Date.parse(x.start) + GRACE_MS) return x.reel_id ? "missed" : "empty_past"; return x.state === "due" && now < Date.parse(x.start) - 60_000 ? "scheduled" : (x.state as string); };
+  const slotRows: S[] = slots.map((x): S => ({ ...x, st: liveSt(x) })).filter((x) => stat === "alle" || SLOT_FILTER[stat]?.includes(x.st));
+  const dates = [...new Set(slotRows.map((x) => x.date as string))];
+  const storyRows = stories.filter((x) => stat === "alle" || (stat === "failed" ? hasFailed(x) : x.status === stat));
   const ago = (iso: string | null | undefined) => (now == null ? "" : ageLabel(iso, now));
 
   return (
@@ -94,20 +104,24 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
           <span className="ia-seg-label" id="f-art">Art</span>
           <div className="ia-seg" role="group" aria-labelledby="f-art">{[["alle", "Alle"], ["reel", "Reel"], ["story", "Story"]].map(([k, l]) => <button key={k} className="ia-btn" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}</div>
           <span className="ia-seg-label" id="f-st">Status</span>
-          <div className="ia-seg" role="group" aria-labelledby="f-st">{[["alle", "Alle"], ["draft", "Entwurf"], ["approved", "Freigegeben"], ["posted", "Veröffentlicht"], ["failed", "Fehler"]].map(([k, l]) => <button key={k} className="ia-btn" aria-pressed={stat === k} onClick={() => setStat(k)}>{l}</button>)}</div>
+          <div className="ia-seg" role="group" aria-labelledby="f-st">{[["alle", "Alle"], ["draft", "Entwurf"], ["approved", "Freigegeben"], ["posted", "Veröffentlicht"], ["failed", "Verpasst/Leer/Fehler"]].map(([k, l]) => <button key={k} className="ia-btn" aria-pressed={stat === k} onClick={() => setStat(k)}>{l}</button>)}</div>
         </div>
-        <ul className="ia-list">
+        {slots.length > 0 ? <>
+          {kind !== "story" && <div className="ia-days">{dates.map((d) => <section key={d} className="ia-day" aria-label={dayLabel(d)}><h2 className="ia-label">{dayLabel(d)}</h2>
+            <ul className="ia-list">{slotRows.filter((x) => x.date === d).map((x) => { const r = reels.find((q) => q.id === x.reel_id); const isNext = nextId === x.reel_id && sum.next_post?.date === x.date && sum.next_post?.time === x.time;
+              return <li key={x.date + x.time}><button className={`ia-row ia-slot ${x.st}`} disabled={!r} onClick={() => r && show("reel", r)} aria-haspopup={r ? "dialog" : undefined}>
+                <span className="when">{x.time} Uhr{isNext && <small>nächster Post</small>}</span>
+                <span className="what"><b>{r ? r.topic : "Kein Reel eingeplant"}</b><span>{r ? `${r.audience?.segment}${r.audience?.level ? ` / ${r.audience.level}` : ""} · ${r.id}` : "Slot ist frei"}</span></span>
+                <Badge tone={SLOT_TONE[x.st]}>{SLOT_TXT[x.st]}</Badge></button></li>; })}</ul></section>)}
+            {dates.length === 0 && <p className="ia-note">Keine Slots für diesen Filter.</p>}</div>}
+          {kind !== "reel" && <><h2 className="ia-label" style={{ marginTop: 18 }}>Story-Sets (eigener Zeitplan)</h2><ul className="ia-list">{storyRows.map((x) => <li key={x.id}><button className="ia-row" onClick={() => show("story", x)} aria-haspopup="dialog">
+            <span className="when">{x.posted_at ? fmtZurich(x.posted_at) : "kein Termin"}<small>manuell nach Freigabe</small></span>
+            <span className="what"><b>{x.topic}</b><span>Story-Set · {x.audience?.segment ?? "—"}</span><span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span></span>
+            <Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>)}{storyRows.length === 0 && <li className="ia-note">Keine Story-Sets für diesen Filter.</li>}</ul></>}
+        </> : <ul className="ia-list">
           {shown.length === 0 && <li className="ia-note">Keine Einträge für diesen Filter.</li>}
-          {shown.map(({ type, item: x }) => {
-            const when = x.planned_date ? fmtPlanned(x.planned_date, x.planned_time) : x.instagram?.posted_at || x.posted_at ? fmtZurich(x.instagram?.posted_at ?? x.posted_at) : "kein Termin";
-            return <li key={`${type}${x.id}`}><button className="ia-row" onClick={() => show(type, x)} aria-haspopup="dialog">
-              <span className="when">{when}{x.id === nextId && <small>nächster Post</small>}{!x.planned_date && type === "story" && !x.posted_at && <small>manuell nach Freigabe</small>}</span>
-              <span className="what"><b>{x.topic}</b><span>{type === "reel" ? "Reel" : "Story-Set"} · {x.audience?.segment ?? "—"}{x.audience?.level ? ` / ${x.audience.level}` : ""}</span>
-                {type === "story" && <span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span>}
-                {x.last_error && <span style={{ color: "var(--bad)" }}>Fehler: {x.last_error}</span>}</span>
-              <Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>;
-          })}
-        </ul>
+          {shown.map(({ type, item: x }) => <li key={`${type}${x.id}`}><button className="ia-row" onClick={() => show(type, x)}><span className="when">{x.planned_date ? fmtPlanned(x.planned_date, x.planned_time) : "kein Termin"}</span><span className="what"><b>{x.topic}</b></span><Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>)}
+        </ul>}
         {runs.length > 0 && <p className="ia-note">Letzte Tagesläufe: {runs.slice(-4).map((r) => `${r.date} ${r.outcome}`).join(" · ")}</p>}
       </section>}
 

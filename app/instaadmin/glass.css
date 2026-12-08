@@ -72,10 +72,13 @@
 .ia-seg-label { align-self: center; font-size: 12px; font-weight: 700; color: var(--muted); }
 
 .ia-list { display: grid; gap: 10px; margin-top: 14px; }
-.ia-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; width: 100%; text-align: left; padding: 14px 16px; background: var(--solid); border: 1px solid var(--line); border-radius: 16px; transition: border-color .15s, background .15s; }
+.ia-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; width: 100%; text-align: left; padding: 14px 16px; background: var(--solid); border: 1px solid var(--line); border-radius: 16px; transition: border-color .15s, background .15s; }
 .ia-row:hover { background: var(--solid-2); border-color: var(--rim); }
 .ia-row .when { font-weight: 800; } .ia-row .when small { display: block; color: var(--muted); font-weight: 600; }
 .ia-row .what { min-width: 0; } .ia-row .what b { overflow-wrap: anywhere; } .ia-row .what span { display: block; color: var(--muted); }
+.ia-day { margin-top: 16px; } .ia-day .ia-label { margin-bottom: -6px; }
+.ia-slot.missed, .ia-slot.empty_past { border-color: var(--bad); } .ia-slot.empty, .ia-slot.needs_approval { border-style: dashed; border-color: var(--warn); }
+.ia-slot:disabled { cursor: default; opacity: .9; } .ia-slot.published { border-color: rgb(126 226 184 / 45%); }
 .ia-frames { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 .ia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 14px; }
