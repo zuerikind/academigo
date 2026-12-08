@@ -150,3 +150,7 @@ dialog.ia-dialog::backdrop { background: rgb(5 12 22 / 62%); -webkit-backdrop-fi
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .ia-glass, .ia-seg, dialog.ia-dialog { background: var(--solid-2); -webkit-backdrop-filter: none; backdrop-filter: none; } .ia-app { background: #0b1829; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ia-glass, .ia-seg, dialog.ia-dialog { background: var(--solid-2); } }
 @media (forced-colors: active) { .ia-glass, .ia-row, .ia-tile, .ia-btn { border: 1px solid CanvasText; } .ia-btn[aria-selected="true"], .ia-btn[aria-pressed="true"] { border: 2px solid Highlight; } }
+
+/* long ids / text must wrap, never create sideways scrolling on phones */
+.ia-app :is(.ia-big, .ia-sub, .ia-note, .ia-item, .ia-card, .ia-answer, .ia-row .what) { overflow-wrap: anywhere; min-width: 0; }
+.ia-cols > *, .ia-status > * { min-width: 0; }
