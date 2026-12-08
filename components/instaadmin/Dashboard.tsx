@@ -1,107 +1,220 @@
-// Read-only. No button here sends, posts or approves anything.
+"use client";
+// Read-only. No button here sends, posts or approves anything. Liquid Glass styling lives in app/instaadmin/glass.css (scoped to /instaadmin).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ageLabel, fmtNum, fmtPct, fmtPlanned, fmtSec, fmtZurich, isStale, MISSING } from "../../lib/instaadmin/format.ts";
 import type { Loaded } from "../../lib/instaadmin/store.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 type S = Record<string, any>;
-const A = (key: string | null) => (key ? `/api/instaadmin/asset/${key}` : null);
-const Card = ({ title, children, tone }: { title: string; children: React.ReactNode; tone?: string }) => (
-  <section className={`rounded-lg border bg-white p-4 shadow-sm ${tone ?? "border-slate-200"}`}><h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>{children}</section>
-);
-const Badge = ({ children, c = "slate" }: { children: React.ReactNode; c?: "slate" | "green" | "amber" | "red" | "blue" }) => {
-  const m = { slate: "bg-slate-100 text-slate-700", green: "bg-green-100 text-green-800", amber: "bg-amber-100 text-amber-900", red: "bg-red-100 text-red-800", blue: "bg-blue-100 text-blue-800" };
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${m[c]}`}>{children}</span>;
-};
-const statusColor = (s: string) => (s === "posted" ? "green" : s === "approved" ? "blue" : s === "failed" ? "red" : "slate") as "green" | "blue" | "red" | "slate";
-const insightNote = (m: S) => { const i = m.insights; if (!i || i.state === "ok") return m.reach == null && !i ? <div className="text-xs text-amber-800">Insights noch nicht erhoben</div> : null;
-  return <div className="text-xs text-amber-800">{i.state === "rejected" ? `Meta lehnt ab: ${i.message ?? "Berechtigung fehlt"}` : i.state === "token_invalid" ? "Token ungültig (Meta, Code 190)" : i.state === "empty" ? "Meta hat noch keine Werte geliefert" : `Abruf fehlgeschlagen: ${i.message ?? ""}`}</div>; };
-const H = ({ id, children }: { id: string; children: React.ReactNode }) => <h2 id={id} className="mb-3 mt-8 text-lg font-semibold">{children}</h2>;
+type Tone = "ok" | "warn" | "bad" | "info" | "";
+const A = (key: string | null | undefined) => (key ? `/api/instaadmin/asset/${key}` : null);
+const STALE_SYNC_H = 3; // the sync runs hourly; 3 h without a new snapshot is a problem
+const STALE_METRIC_H = 36;
+const TABS = [["planung", "Planung", "Planung"], ["inhalte", "Inhalte", "Inhalte"], ["analyse", "Analyse", "Analyse"], ["loop", "Feedback-Loop", "Loop"]] as const;
+
+const Badge = ({ children, tone = "" }: { children: React.ReactNode; tone?: Tone }) => <span className={`ia-badge ${tone}`}>{children}</span>;
+const statusTone = (s: string): Tone => (s === "posted" ? "ok" : s === "approved" ? "info" : s === "failed" ? "bad" : "");
+const frameTone = (f: S): Tone => (f.confirmed ? "ok" : f.state === "Fehler" ? "bad" : f.state.startsWith("unklar") ? "warn" : "");
+const frameLabel = (f: S) => (f.confirmed ? "veröffentlicht" : f.state === "Fehler" ? "fehlgeschlagen" : f.state.startsWith("unklar") ? "unklar" : "offen");
+const zk = (iso?: string | null) => (iso ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "");
+const sortKey = (x: S) => (x.planned_date ? `${x.planned_date} ${x.planned_time ?? "00:00"}` : zk(x.instagram?.posted_at ?? x.posted_at) || "9999");
+const hasFailed = (x: S) => x.status === "failed" || (x.frames ?? []).some((f: S) => f.state === "Fehler");
+
+function Metric({ label, value, extra, state }: { label: string; value: string | number | null; extra?: string; state?: "zero" }) {
+  const missing = value == null;
+  return <div className={`ia-metric ${missing ? "missing" : ""}`}><dt>{label}</dt><dd>{missing ? MISSING : value}{!missing && state === "zero" && <small>gemessen: wirklich 0</small>}{extra && <small>{extra}</small>}</dd></div>;
+}
 
 export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boolean }) {
-  if (loaded.state !== "ok") {
-    return <main className="mx-auto max-w-3xl p-6"><h1 className="text-xl font-semibold">Instagram-Admin</h1><p className="mt-3 rounded bg-amber-50 p-3 text-sm text-amber-900">Noch kein Snapshot verfügbar ({loaded.state === "not_configured" ? "Ablage nicht eingerichtet" : loaded.state === "not_found" ? "noch nicht synchronisiert" : "Ablage nicht erreichbar"}). Auf dem Windows-PC: <code>node tools/dashboard-snapshot.mjs</code>.</p></main>;
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("planung");
+  const [kind, setKind] = useState("alle"), [stat, setStat] = useState("alle");
+  const [open, setOpen] = useState<{ type: "reel" | "story"; item: S } | null>(null);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const tick = () => setNow(Date.now()), t0 = setTimeout(tick, 0), t = setInterval(tick, 60_000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
+
+  const dlg = useRef<HTMLDialogElement>(null);
+  const show = useCallback((type: "reel" | "story", item: S) => { setOpen({ type, item }); }, []);
+  useEffect(() => { const d = dlg.current; if (open && d && !d.open) d.showModal(); }, [open]);
+
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const i = TABS.findIndex((t) => t[0] === tab), d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
+    e.preventDefault(); const n = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(n); document.getElementById(`tab-${n}`)?.focus();
+  };
+
+  const s = loaded.state === "ok" ? loaded.data : null;
+  const reels: S[] = useMemo(() => s?.reels ?? [], [s]), stories: S[] = useMemo(() => s?.stories ?? [], [s]);
+  const entries = useMemo(() => [...reels.map((r) => ({ type: "reel" as const, item: r })), ...stories.map((r) => ({ type: "story" as const, item: r }))].sort((a, b) => sortKey(a.item).localeCompare(sortKey(b.item))), [reels, stories]);
+
+  if (!s) {
+    const why = loaded.state === "not_configured" ? "Ablage nicht eingerichtet" : loaded.state === "not_found" ? "noch nicht synchronisiert" : "Ablage nicht erreichbar";
+    return <div className="ia-login"><main className="ia-glass ia-card" style={{ maxWidth: 520 }}><h1 className="ia-big">Instagram-Admin</h1><p className="ia-sub">Noch kein Snapshot verfügbar ({why}). Auf dem Windows-PC: <code>node tools/dashboard-sync.mjs --upload</code></p>
+      <form method="post" action="/api/instaadmin/logout" style={{ marginTop: 14 }}><button className="ia-btn ghost">Sperren</button></form></main></div>;
   }
-  const s = loaded.data, sum = s.summary ?? {}, stale = isStale(s.generated_at), fb = s.feedback_loop ?? {}, reels: S[] = s.reels ?? [], stories: S[] = s.stories ?? [];
-  const upcoming = reels.filter((r) => r.status !== "posted").sort((a, b) => `${a.planned_date ?? "9"}${a.planned_time ?? ""}`.localeCompare(`${b.planned_date ?? "9"}${b.planned_time ?? ""}`));
-  const published = reels.filter((r) => r.instagram?.posted_at);
+
+  const sum = s.summary ?? {}, fb = s.feedback_loop ?? {}, runs: S[] = s.runs ?? [];
+  const syncStale = isStale(s.generated_at, now ?? Date.parse(s.generated_at), STALE_SYNC_H);
+  const problems: string[] = [
+    ...reels.filter((r) => r.last_error).map((r) => `${r.topic}: ${r.last_error}`),
+    ...stories.filter(hasFailed).map((x) => `Story «${x.topic}»: Frame fehlgeschlagen`),
+    ...reels.filter((r) => r.metrics?.insights && r.metrics.insights.state !== "ok" && r.metrics.insights.state !== "empty").map((r) => `${r.topic}: Insights ${r.metrics.insights.state}`),
+    ...(runs.length && runs[runs.length - 1].outcome === "Fehler" ? [`Tageslauf ${runs[runs.length - 1].date} fehlgeschlagen`] : []),
+  ];
+  const nextId = sum.next_post?.id;
+  const shown = entries.filter((e) => (kind === "alle" || kind === e.type) && (stat === "alle" || (stat === "failed" ? hasFailed(e.item) : e.item.status === stat)));
+  const ago = (iso: string | null | undefined) => (now == null ? "" : ageLabel(iso, now));
+
   return (
-    <main className="mx-auto max-w-5xl p-4 pb-16">
-      {preview && <p className="mb-3 rounded bg-red-600 p-2 text-center text-sm font-semibold text-white">VORSCHAU ohne Passwort (nur lokal, `next dev`). In Produktion nicht möglich.</p>}
-      {s.is_test_data && <p className="mb-3 rounded bg-fuchsia-700 p-2 text-center text-sm font-semibold text-white">TESTDATEN: erfundene Beiträge und Zahlen, keine echten Daten.</p>}
-      <header className="flex items-center justify-between"><h1 className="text-xl font-semibold">Instagram-Admin</h1>
-        <form method="post" action="/api/instaadmin/logout"><button className="text-sm text-slate-500 underline">Sperren</button></form></header>
-      <p className="mt-1 text-sm text-slate-600">Nur lesend. Hier wird nichts gesendet, gepostet oder freigegeben.</p>
+    <div className="ia-wrap">
+      <header className="ia-top ia-glass">
+        <div className="ia-brand">Academigo<small>Instagram-Admin · nur lesend</small></div>
+        <div className="ia-tabs" role="tablist" aria-label="Bereiche" onKeyDown={onTabKey}>
+          {TABS.map(([id, long, short]) => <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} className="ia-btn" onClick={() => setTab(id)}><span className="long">{long}</span><span className="short">{short}</span></button>)}
+        </div>
+        <form method="post" action="/api/instaadmin/logout"><button className="ia-btn ghost">Sperren</button></form>
+      </header>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Card title="Nächster Post">{sum.next_post ? <><p className="font-medium">{fmtPlanned(sum.next_post.date, sum.next_post.time)}</p><p className="text-sm text-slate-600">{sum.next_post.topic} · <Badge c="blue">{sum.next_post.status_label}</Badge></p></> : <p className="text-sm text-slate-500">Nichts Geplantes.</p>}</Card>
-        <Card title="Letzte Veröffentlichung">{sum.last_published ? <><p className="font-medium">{fmtZurich(sum.last_published.posted_at)}</p><p className="text-sm"><a className="text-blue-700 underline" href={sum.last_published.permalink} target="_blank" rel="noreferrer">auf Instagram öffnen</a></p></> : <p className="text-sm text-slate-500">Noch nichts veröffentlicht.</p>}</Card>
-        <Card title="Letzte Synchronisierung" tone={stale ? "border-amber-400" : undefined}><p className="font-medium">{fmtZurich(s.generated_at)}</p><p className={`text-sm ${stale ? "text-amber-800" : "text-slate-600"}`}>{stale ? `Letzter bestätigter Stand (${ageLabel(s.generated_at)}). Der PC war seither evtl. aus.` : ageLabel(s.generated_at)}</p></Card>
+      {preview && <p className="ia-banner dev">VORSCHAU ohne Passwort (nur lokal, `next dev`). In Produktion nicht möglich.</p>}
+      {s.is_test_data && <p className="ia-banner test">TESTDATEN: erfundene Beiträge und Zahlen, keine echten Daten.</p>}
+
+      <section className="ia-status" aria-label="Überblick">
+        <div className="ia-card ia-glass"><h2>Als Nächstes live</h2>
+          {sum.next_post ? <><p className="ia-big">{fmtPlanned(sum.next_post.date, sum.next_post.time)}</p><p className="ia-sub">{sum.next_post.topic} · <Badge tone="info">{sum.next_post.status_label}</Badge></p></> : <p className="ia-sub">Nichts Geplantes.</p>}</div>
+        <div className="ia-card ia-glass"><h2>Zuletzt veröffentlicht</h2>
+          {sum.last_published ? <><p className="ia-big">{fmtZurich(sum.last_published.posted_at)}</p><p className="ia-sub">{reels.find((r) => r.id === sum.last_published.id)?.topic} · <a className="ia-link" href={sum.last_published.permalink} target="_blank" rel="noreferrer">auf Instagram öffnen</a></p></> : <p className="ia-sub">Noch nichts veröffentlicht.</p>}</div>
+        <div className={`ia-card ia-glass ${problems.length ? "bad" : syncStale ? "warn" : ""}`}><h2>Datenstand</h2>
+          <p className="ia-big">{fmtZurich(s.generated_at)}</p>
+          <p className="ia-sub">{ago(s.generated_at)} {syncStale ? <Badge tone="warn">Sync überfällig (&gt; {STALE_SYNC_H} Std.)</Badge> : <Badge tone="ok">aktuell</Badge>} {problems.length ? <Badge tone="bad">{problems.length} Fehler</Badge> : <Badge tone="ok">kein Fehler</Badge>}</p>
+          {problems.slice(0, 3).map((p, i) => <p key={i} className="ia-note">{p}</p>)}
+          {syncStale && <p className="ia-note">Zuletzt bestätigter Stand; der PC war evtl. aus. Vorschauen bleiben erhalten.</p>}</div>
+      </section>
+
+      {tab === "planung" && <section id="panel-planung" role="tabpanel" aria-labelledby="tab-planung" className="ia-section">
+        <h1>Planung</h1><p className="ia-lede">Reels und Story-Sets in zeitlicher Reihenfolge, Zürcher Zeit. Ein Klick öffnet Video, Caption und Details.</p>
+        <div className="ia-filters">
+          <span className="ia-seg-label" id="f-art">Art</span>
+          <div className="ia-seg" role="group" aria-labelledby="f-art">{[["alle", "Alle"], ["reel", "Reel"], ["story", "Story"]].map(([k, l]) => <button key={k} className="ia-btn" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}</div>
+          <span className="ia-seg-label" id="f-st">Status</span>
+          <div className="ia-seg" role="group" aria-labelledby="f-st">{[["alle", "Alle"], ["draft", "Entwurf"], ["approved", "Freigegeben"], ["posted", "Veröffentlicht"], ["failed", "Fehler"]].map(([k, l]) => <button key={k} className="ia-btn" aria-pressed={stat === k} onClick={() => setStat(k)}>{l}</button>)}</div>
+        </div>
+        <ul className="ia-list">
+          {shown.length === 0 && <li className="ia-note">Keine Einträge für diesen Filter.</li>}
+          {shown.map(({ type, item: x }) => {
+            const when = x.planned_date ? fmtPlanned(x.planned_date, x.planned_time) : x.instagram?.posted_at || x.posted_at ? fmtZurich(x.instagram?.posted_at ?? x.posted_at) : "kein Termin";
+            return <li key={`${type}${x.id}`}><button className="ia-row" onClick={() => show(type, x)} aria-haspopup="dialog">
+              <span className="when">{when}{x.id === nextId && <small>nächster Post</small>}{!x.planned_date && type === "story" && !x.posted_at && <small>manuell nach Freigabe</small>}</span>
+              <span className="what"><b>{x.topic}</b><span>{type === "reel" ? "Reel" : "Story-Set"} · {x.audience?.segment ?? "—"}{x.audience?.level ? ` / ${x.audience.level}` : ""}</span>
+                {type === "story" && <span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span>}
+                {x.last_error && <span style={{ color: "var(--bad)" }}>Fehler: {x.last_error}</span>}</span>
+              <Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>;
+          })}
+        </ul>
+        {runs.length > 0 && <p className="ia-note">Letzte Tagesläufe: {runs.slice(-4).map((r) => `${r.date} ${r.outcome}`).join(" · ")}</p>}
+      </section>}
+
+      {tab === "inhalte" && <section id="panel-inhalte" role="tabpanel" aria-labelledby="tab-inhalte" className="ia-section">
+        <h1>Inhalte</h1><p className="ia-lede">Hochformat-Vorschauen. Antippen öffnet die MP4 mit Caption.</p>
+        <ul className="ia-grid">
+          {reels.map((r) => <li key={r.id}><button className="ia-tile" style={{ width: "100%" }} onClick={() => show("reel", r)} aria-haspopup="dialog">
+            <span className="ia-shot">{A(r.assets?.cover) ? <img src={A(r.assets.cover)!} alt={`Cover ${r.topic}`} loading="lazy" /> : "Cover fehlt"}</span>
+            <b>{r.topic}</b><Badge tone={statusTone(r.status)}>{r.status_label}</Badge>
+            <span className="ia-note" style={{ margin: 0 }}>{r.instagram?.permalink ? "auf Instagram veröffentlicht" : A(r.assets?.mp4) ? "MP4 bereit" : "MP4 nicht hochgeladen"}</span></button></li>)}
+          {stories.map((st) => <li key={st.id}><button className="ia-tile" style={{ width: "100%" }} onClick={() => show("story", st)} aria-haspopup="dialog">
+            <span className="ia-shot">{A(st.frames[0]?.asset_png) ? <img src={A(st.frames[0].asset_png)!} alt={`Story ${st.topic}, Frame 1`} loading="lazy" /> : "Vorschau fehlt"}</span>
+            <b>Story: {st.topic}</b><Badge tone={statusTone(st.status)}>{st.status_label}</Badge><span className="ia-note" style={{ margin: 0 }}>{st.frames.length} Frames</span></button></li>)}
+        </ul>
+      </section>}
+
+      {tab === "analyse" && <section id="panel-analyse" role="tabpanel" aria-labelledby="tab-analyse" className="ia-section">
+        <h1>Analyse</h1>
+        <p className="ia-lede">«fehlt» heisst: nicht erhoben. Eine echte 0 steht als Zahl mit «gemessen». Werte älter als {STALE_METRIC_H} Std. gelten als veraltet. Story-Zahlen: nicht abrufbar (Insights nur 24 Std. verfügbar, noch nicht erfasst).</p>
+        <ul className="ia-list">
+          {reels.filter((r) => r.instagram?.posted_at).length === 0 && <li className="ia-note">Noch keine veröffentlichten Reels.</li>}
+          {reels.filter((r) => r.instagram?.posted_at).map((r) => {
+            const m = r.metrics ?? {}, old = m.measured_at && now != null && (now - Date.parse(m.measured_at)) / 36e5 > STALE_METRIC_H, z = (v: number | null) => (v === 0 && m.measured_at ? ("zero" as const) : undefined);
+            return <li key={r.id} className="ia-card ia-glass">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}><b>{r.topic}</b><Badge>{r.audience?.segment}</Badge>
+                {!m.measured_at ? <Badge tone="warn">keine Messung</Badge> : old ? <Badge tone="warn">veraltet</Badge> : <Badge tone="ok">aktuell</Badge>}</div>
+              <p className="ia-note">Veröffentlicht {fmtZurich(r.instagram.posted_at)} · Messzeitpunkt {m.measured_at ? `${fmtZurich(m.measured_at)}${m.age_h != null ? `, ${Math.round(m.age_h)} Std. nach Post` : ""}` : MISSING}{m.insights && m.insights.state !== "ok" && ` · Insights: ${m.insights.state}${m.insights.message ? ` (${m.insights.message})` : ""}`}</p>
+              <dl className="ia-metrics">
+                <Metric label="Views" value={m.views == null ? null : fmtNum(m.views)} state={z(m.views)} />
+                <Metric label="Reichweite" value={m.reach == null ? null : fmtNum(m.reach)} state={z(m.reach)} />
+                <Metric label="Ø Wiedergabe" value={m.avg_watch_s == null ? null : fmtSec(m.avg_watch_s)} extra={m.avg_watch_ratio != null ? `${fmtPct(m.avg_watch_ratio)} von ${fmtSec(r.duration_s)}` : undefined} />
+                <Metric label="Speicherungen" value={m.saves == null ? null : fmtNum(m.saves)} state={z(m.saves)} />
+                <Metric label="Teilungen" value={m.shares == null ? null : fmtNum(m.shares)} state={z(m.shares)} />
+              </dl>
+              {m.avg_watch_ratio != null && <div className="ia-bar" role="img" aria-label={`Wiedergabe ${fmtPct(m.avg_watch_ratio)} der Reel-Länge`}><i style={{ width: `${Math.min(100, Math.round(m.avg_watch_ratio * 100))}%` }} /></div>}
+            </li>;
+          })}
+        </ul>
+        <h2 className="ia-label" style={{ marginTop: 22 }}>Vergleich nach Zielgruppe und Beobachtungsfenster</h2>
+        <p className="ia-note">Nur Beiträge derselben Zielgruppe im selben Fenster (48 h: 36–72 h, 7 d: 6–8 Tage nach dem Post).</p>
+        {(s.comparison ?? []).length === 0 ? <p className="ia-card ia-glass ia-sub" style={{ marginTop: 8 }}>Kein Vergleich möglich: Kein Beitrag hat eine Messung in einem dieser Fenster.</p> :
+          (s.comparison as S[]).map((c) => <div key={c.segment + c.window} className="ia-card ia-glass" style={{ marginTop: 8 }}><b>{c.segment} · {c.window}</b> · {c.n} Beiträge {c.comparable ? <Badge tone="ok">vergleichbar</Badge> : <Badge tone="warn">zu wenig</Badge>} {c.small_sample && <Badge tone="warn">kleine Stichprobe</Badge>}
+            <ul className="ia-stack">{c.rows.map((x: S) => <li key={x.id} className="ia-item">{x.id} · {x.hook_type}: Speicherungen+Teilungen pro Reichweite {x.saves_shares_per_reach == null ? MISSING : fmtPct(x.saves_shares_per_reach)}</li>)}</ul></div>)}
+      </section>}
+
+      {tab === "loop" && <section id="panel-loop" role="tabpanel" aria-labelledby="tab-loop" className="ia-section">
+        <h1>Feedback-Loop</h1><p className="ia-lede">Was ändern wir beim nächsten Reel und warum?</p>
+        {fb.answer && <div className="ia-answer ia-glass" style={{ marginTop: 12 }}>
+          <p className="ia-label">Empfehlung</p><p className="ia-big">{fb.answer.what}</p>
+          <p className="ia-sub"><b>Warum:</b> {fb.answer.why}</p>
+          <p className="ia-sub"><Badge tone={fb.answer.ai_involved ? "info" : ""}>{fb.answer.ai_involved ? "KI beteiligt" : "Regeln, keine KI"}</Badge> · In die Planung übernommen: {fb.answer.adopted_in_plan ? "ja" : "nein"}</p></div>}
+        <div className="ia-cols">
+          <div className="ia-card ia-glass"><h2>Verwendete Messwerte</h2>
+            <ul className="ia-stack">{(fb.used_data ?? []).map((u: S) => <li key={u.id} className="ia-item"><b>{u.id}</b><br />Reichweite {fmtNum(u.reach)} · Views {fmtNum(u.views)} · gemessen {u.measured_at ? `${fmtZurich(u.measured_at)} (${u.age_h} Std. nach Post)` : MISSING}<br /><Badge tone={u.counted ? "ok" : "warn"}>{u.reason}</Badge></li>)}
+              {(fb.used_data ?? []).length === 0 && <li className="ia-note">Keine Messwerte.</li>}</ul></div>
+          <div className="ia-card ia-glass"><h2>Wie viele Beiträge sind vergleichbar?</h2>
+            <ul className="ia-stack">{(fb.inputs?.per_segment ?? []).map((x: S) => <li key={x.segment} className="ia-item"><b>{x.segment}</b>: {x.comparable} von {x.needed} {x.enough ? <Badge tone="ok">genug</Badge> : <Badge tone="warn">zu wenig Daten</Badge>}
+              <div className="ia-bar"><i style={{ width: `${Math.min(100, (100 * x.comparable) / x.needed)}%` }} /></div>
+              {(x.by_hook ?? []).map((h: S) => <div key={h.hook_type} className="ia-note">{h.hook_type}: {h.n} Reels, Ø {fmtPct(h.saves_shares_per_reach)} Speicherungen+Teilungen pro Reichweite</div>)}</li>)}</ul>
+            <p className="ia-note">{fb.inputs?.posted_total ?? 0} veröffentlichte Reels insgesamt.</p>
+            {(fb.inputs?.missing_metrics ?? []).map((m: S) => <p key={m.id} className="ia-note">{m.id}: {m.reason}</p>)}</div>
+          <div className="ia-card ia-glass"><h2>Nächster Test</h2>
+            <p className="ia-big">{fb.next_test ? fmtPlanned(fb.next_test.date, "18:00") : "keiner geplant"}</p>
+            <p className="ia-sub">{fb.next_test ? `${reels.find((r) => r.id === fb.next_test.reel_id)?.hook ?? fb.next_test.reel_id ?? "noch kein Inhalt"}` : ""}</p>
+            {fb.next_test?.why && <p className="ia-note">{fb.next_test.why}</p>}</div>
+          <div className="ia-card ia-glass"><h2>Vorgeschlagene Änderung</h2>
+            <ul className="ia-stack">{(fb.proposals ?? []).map((p: S, i: number) => <li key={i} className="ia-item">{p.text}<div className="ia-note">Grund: {p.reason}</div></li>)}{(fb.proposals ?? []).length === 0 && <li className="ia-note">Keine.</li>}</ul></div>
+        </div>
+        <div className="ia-card ia-glass" style={{ marginTop: 12 }}><h2>Wochenplanung {fb.week ?? ""}</h2>
+          <p className="ia-sub"><Badge tone={fb.ai_step ? "info" : ""}>{fb.ai_step ? "KI-Schritt" : "Regeln"}</Badge> {fb.ai_note}</p>
+          <p className="ia-note"><b>Regel:</b> {fb.rule}</p><p className="ia-sub"><b>Entscheidung:</b> {fb.decision?.summary}</p>
+          <ul className="ia-stack">{(fb.decision?.slots ?? []).map((x: S) => <li key={x.date} className="ia-item">{fmtPlanned(x.date, x.time)} · {x.type} · <b>{x.reel_id ?? "Lücke"}</b> {x.explore && <Badge tone="info">Explore</Badge>}<div className="ia-note">{x.why}</div></li>)}</ul></div>
+      </section>}
+
+      <dialog ref={dlg} className="ia-dialog ia-glass" aria-label="Details" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === dlg.current) dlg.current?.close(); }}>
+        <div className="ia-dlg-head"><button className="ia-btn ghost" onClick={() => dlg.current?.close()}>Schliessen</button></div>
+        {open && <Detail key={open.item.id} type={open.type} x={open.item} />}
+      </dialog>
+    </div>
+  );
+}
+
+function Detail({ type, x }: { type: "reel" | "story"; x: S }) {
+  const [fi, setFi] = useState(0);
+  const f = type === "story" ? x.frames[fi] : null;
+  const mp4 = type === "reel" ? A(x.assets?.mp4) : A(f?.asset_mp4), img = type === "reel" ? A(x.assets?.cover) : A(f?.asset_png);
+  const miss = type === "reel" ? "Das Video ist noch nicht hochgeladen (fehlt in der Ablage)." : "Dieser Frame hat keine Vorschau in der Ablage.";
+  return (
+    <div className="ia-dlg">
+      <div>{mp4 ? <video key={mp4} controls playsInline preload="metadata" poster={img ?? undefined} src={mp4}>Dein Browser kann dieses Video nicht abspielen.</video>
+        : img ? <><img src={img} alt={`Vorschau ${x.topic}`} /><p className="ia-note">{miss}</p></> : <p className="ia-card ia-solid ia-sub">{miss}</p>}
+        {type === "story" && <div className="ia-frame-strip">{x.frames.map((fr: S, i: number) => <figure key={fr.n}><button className="ia-btn" aria-pressed={fi === i} onClick={() => setFi(i)} style={{ minHeight: 0, padding: 2, borderRadius: 10, border: "1px solid var(--line)" }} aria-label={`Frame ${fr.n} anzeigen`}>{A(fr.asset_png) ? <img src={A(fr.asset_png)!} alt="" loading="lazy" style={{ aspectRatio: "9/16", objectFit: "cover", borderRadius: 8 }} /> : <span className="ph">fehlt</span>}</button><Badge tone={frameTone(fr)}>{fr.n}: {frameLabel(fr)}</Badge></figure>)}</div>}</div>
+      <div>
+        <h2>{x.topic}</h2>
+        <p style={{ marginTop: 6 }}><Badge tone={statusTone(x.status)}>{x.status_label}</Badge> <Badge>{type === "reel" ? "Reel" : "Story-Set"}</Badge></p>
+        <dl className="ia-dl">
+          <dt>Zielgruppe</dt><dd>{x.audience?.segment ?? MISSING}{x.audience?.level ? ` / ${x.audience.level}` : ""}</dd>
+          <dt>Geplant</dt><dd>{x.planned_date ? fmtPlanned(x.planned_date, x.planned_time) : "nicht geplant"}</dd>
+          {(x.instagram?.posted_at ?? x.posted_at) && <><dt>Veröffentlicht</dt><dd>{fmtZurich(x.instagram?.posted_at ?? x.posted_at)}</dd></>}
+          {x.hook && <><dt>Hook</dt><dd>«{x.hook}»</dd></>}
+          {x.duration_s && <><dt>Länge</dt><dd>{fmtSec(x.duration_s)}</dd></>}
+          {x.last_error && <><dt>Fehler</dt><dd style={{ color: "var(--bad)" }}>{x.last_error}</dd></>}
+        </dl>
+        {x.instagram?.permalink && <p style={{ marginTop: 10 }}><a className="ia-link" href={x.instagram.permalink} target="_blank" rel="noreferrer">Auf Instagram öffnen</a></p>}
+        {type === "reel" && <><p className="ia-label" style={{ marginTop: 14 }}>Caption</p><pre>{x.caption ?? "Caption fehlt."}</pre></>}
+        {type === "story" && x.link && <p className="ia-note" style={{ overflowWrap: "anywhere" }}>Link: {x.link}</p>}
       </div>
-      <nav className="mt-4 flex flex-wrap gap-3 text-sm text-blue-700">{["planung:Planung", "inhalte:Inhalte", "analyse:Analyse", "loop:Feedback-Loop"].map((x) => <a key={x} href={`#${x.split(":")[0]}`} className="underline">{x.split(":")[1]}</a>)}</nav>
-
-      <H id="planung">Planung</H>
-      <ul className="space-y-3">
-        {upcoming.map((r) => <li key={r.id} className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{fmtPlanned(r.planned_date, r.planned_time)}</span><Badge c={statusColor(r.status)}>{r.status_label}</Badge><Badge>Reel</Badge>{r.last_error && <Badge c="red">Fehler: {r.last_error}</Badge>}</div>
-          <p className="mt-1 text-sm"><b>{r.topic}</b> · {r.audience?.segment}{r.audience?.level ? ` / ${r.audience.level}` : ""} · Hook: «{r.hook}»</p>
-          <details className="mt-1 text-sm text-slate-600"><summary className="cursor-pointer">Caption</summary><pre className="mt-1 whitespace-pre-wrap font-sans">{r.caption ?? "Caption fehlt."}</pre></details></li>)}
-        {stories.map((st) => <li key={st.id} className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{st.posted_at ? fmtZurich(st.posted_at) : "kein Termin (manuell nach Freigabe)"}</span><Badge c={statusColor(st.status)}>{st.status_label}</Badge><Badge>Story-Set</Badge></div>
-          <p className="mt-1 text-sm"><b>{st.topic}</b> · {st.audience?.segment}</p>
-          <p className="mt-1 text-sm text-slate-600">Frames: {st.frames.map((f: S) => <span key={f.n} className="mr-2 inline-block"><Badge c={f.confirmed ? "green" : f.state.startsWith("unklar") ? "amber" : f.state === "Fehler" ? "red" : "slate"}>{f.n}: {f.state}</Badge></span>)}</p></li>)}
-        {(s.runs ?? []).length > 0 && <li className="rounded-lg border border-slate-200 bg-white p-3 text-sm"><b>Tagesläufe</b>{(s.runs as S[]).slice(-6).map((r, i) => <div key={i} className="mt-1"><Badge c={r.outcome === "ok" ? "green" : r.outcome === "Fehler" ? "red" : "amber"}>{r.outcome}</Badge> {r.date} · {r.label || `Exit ${r.exit}`}</div>)}</li>}
-        {(s.runs ?? []).length === 0 && <li className="text-sm text-slate-500">Noch kein Tageslauf protokolliert (analytics/daily-log.md fehlt).</li>}
-      </ul>
-
-      <H id="inhalte">Inhalte</H>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-        {reels.map((r) => <div key={r.id} className="rounded-lg border border-slate-200 bg-white p-2 text-xs">
-          {A(r.assets?.cover) ? <img src={A(r.assets.cover)!} alt={`Cover ${r.topic}`} loading="lazy" className="w-full rounded" /> : <div className="flex aspect-[9/16] items-center justify-center rounded bg-slate-100 text-slate-500">Vorschau fehlt</div>}
-          <p className="mt-1 font-medium">{r.topic}</p><Badge c={statusColor(r.status)}>{r.status_label}</Badge>
-          {r.instagram?.permalink ? <a className="mt-1 block text-blue-700 underline" href={r.instagram.permalink} target="_blank" rel="noreferrer">Instagram-Link</a>
-            : A(r.assets?.mp4) ? <video className="mt-1 w-full rounded" controls preload="none" playsInline src={A(r.assets.mp4)!} /> : <p className="mt-1 text-slate-500">MP4 online nicht verfügbar (nur lokal).</p>}
-        </div>)}
-        {stories.flatMap((st) => st.frames.map((f: S) => <div key={`${st.id}${f.n}`} className="rounded-lg border border-slate-200 bg-white p-2 text-xs">
-          {A(f.asset_png) ? <img src={A(f.asset_png)!} alt={`Story ${st.topic} Frame ${f.n}`} loading="lazy" className="w-full rounded" /> : <div className="flex aspect-[9/16] items-center justify-center rounded bg-slate-100 text-slate-500">Vorschau fehlt</div>}
-          <p className="mt-1 font-medium">Story: {st.topic} · Frame {f.n}</p><Badge c={f.confirmed ? "green" : "slate"}>{f.state}</Badge></div>))}
-      </div>
-
-      <H id="analyse">Analyse</H>
-      <p className="mb-2 text-sm text-slate-600">«fehlt» heisst: nicht erhoben, nicht null. Story-Zahlen: nicht abrufbar (Story-Insights sind nur 24 Stunden verfügbar und werden noch nicht erfasst).</p>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Reel", "Erhoben", "Reichweite", "Views", "Ø Wiedergabe", "Speicherungen", "Teilungen"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>
-        {published.length === 0 && <tr><td colSpan={7} className="p-3 text-slate-500">Noch keine veröffentlichten Reels.</td></tr>}
-        {published.map((r) => { const m = r.metrics ?? {}; return <tr key={r.id} className="border-t border-slate-100"><td className="p-2">{r.topic}<div className="text-xs text-slate-500">{fmtZurich(r.instagram.posted_at)}</div>{insightNote(m)}</td>
-          <td className="p-2">{m.measured_at ? <>{fmtZurich(m.measured_at)}<div className="text-xs text-slate-500">{m.age_h != null ? `${Math.round(m.age_h)} Std. nach Post` : ""}</div></> : MISSING}</td>
-          <td className="p-2">{fmtNum(m.reach)}</td><td className="p-2">{fmtNum(m.views)}</td><td className="p-2">{fmtSec(m.avg_watch_s)}{m.avg_watch_ratio != null && <div className="text-xs text-slate-500">{fmtPct(m.avg_watch_ratio)} von {fmtSec(r.duration_s)}</div>}</td><td className="p-2">{fmtNum(m.saves)}</td><td className="p-2">{fmtNum(m.shares)}</td></tr>; })}
-      </tbody></table></div>
-      <h3 className="mb-1 mt-5 text-sm font-semibold">Vergleich nach 48 Stunden und 7 Tagen</h3>
-      <p className="mb-2 text-sm text-slate-600">Nur Beiträge derselben Zielgruppe und desselben Beobachtungsfensters (48 h: 36–72 h, 7 d: 6–8 Tage nach dem Post).</p>
-      {(s.comparison ?? []).length === 0 ? <p className="rounded bg-white p-3 text-sm text-slate-500">Kein Vergleich möglich: Es gibt noch keine Messungen in einem dieser Fenster.</p> :
-        (s.comparison as S[]).map((c) => <div key={c.segment + c.window} className="mb-2 rounded-lg border border-slate-200 bg-white p-3 text-sm"><b>{c.segment} · {c.window}</b> · {c.n} Beiträge {c.comparable ? <Badge c="green">vergleichbar</Badge> : <Badge c="amber">zu wenig für Vergleich</Badge>} {c.small_sample && <Badge c="amber">kleine Stichprobe (Reichweite &lt; 500)</Badge>}
-          <ul className="mt-1 text-slate-600">{c.rows.map((x: S) => <li key={x.id}>{x.hook_type}: Speicherungen+Teilungen pro Reichweite {x.saves_shares_per_reach == null ? MISSING : fmtPct(x.saves_shares_per_reach)}</li>)}</ul></div>)}
-
-      <H id="loop">Feedback-Loop</H>
-      {fb.answer && <Card title="Was ändern wir als Nächstes und warum?" tone="border-blue-300">
-        <p className="text-base font-medium">{fb.answer.what}</p><p className="mt-1 text-sm text-slate-700"><b>Warum:</b> {fb.answer.why}</p>
-        <p className="mt-2 text-sm">Entschieden von: <Badge c={fb.answer.ai_involved ? "blue" : "slate"}>{fb.answer.ai_involved ? "KI beteiligt" : "Regeln, keine KI"}</Badge> · In die Planung übernommen: {fb.answer.adopted_in_plan ? "ja" : "nein"}</p>
-        <div className="mt-2 text-sm"><b>Verwendete Messwerte</b><ul className="mt-1 space-y-1">{(fb.used_data ?? []).map((u: S) => <li key={u.id} className="text-slate-700">{u.id}: Reichweite {fmtNum(u.reach)}, Views {fmtNum(u.views)}, gemessen {u.measured_at ? `${fmtZurich(u.measured_at)} (${u.age_h} Std. nach Post)` : MISSING} <Badge c={u.counted ? "green" : "amber"}>{u.reason}</Badge></li>)}</ul></div>
-      </Card>}
-      <div className="mt-3" />
-      <Card title={`Wochenplanung ${fb.week ?? ""}`}>
-        <p className="text-sm"><Badge c={fb.ai_step ? "blue" : "slate"}>{fb.ai_step ? "KI-Schritt" : "Regeln"}</Badge> {fb.ai_note}</p>
-        <p className="mt-2 text-sm text-slate-600"><b>Regel:</b> {fb.rule}</p>
-        <p className="mt-2 text-sm"><b>Entscheidung:</b> {fb.decision?.summary}</p>
-      </Card>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Card title="Verwendete Daten">
-          <p className="text-sm">{fb.inputs?.posted_total ?? 0} veröffentlichte Reels insgesamt.</p>
-          <ul className="mt-1 space-y-1 text-sm">{(fb.inputs?.per_segment ?? []).map((x: S) => <li key={x.segment}><b>{x.segment}</b>: {x.comparable} von {x.needed} vergleichbaren ausgewertet {x.enough ? <Badge c="green">genug</Badge> : <Badge c="amber">zu wenig Daten</Badge>}
-            {(x.by_hook ?? []).map((h: S) => <div key={h.hook_type} className="ml-3 text-xs text-slate-600">{h.hook_type}: {h.n} Reels, Ø {fmtPct(h.saves_shares_per_reach)} Speicherungen+Teilungen pro Reichweite</div>)}</li>)}</ul>
-          {(fb.inputs?.missing_metrics ?? []).map((m: S) => <p key={m.id} className="mt-1 text-xs text-amber-800">{m.id}: {m.reason}</p>)}
-        </Card>
-        <Card title="Vorgeschlagene Änderung und Grund"><ul className="space-y-2 text-sm">{(fb.proposals ?? []).map((p: S, i: number) => <li key={i}>{p.text}<div className="text-xs text-slate-500">Grund: {p.reason}</div></li>)}{(fb.proposals ?? []).length === 0 && <li className="text-slate-500">Keine.</li>}</ul>
-          <p className="mt-2 text-sm"><b>Nächster Test:</b> {fb.next_test ? `${fmtPlanned(fb.next_test.date, "18:00")}, ${fb.next_test.reel_id ?? "noch kein Inhalt"}` : "keiner geplant"}</p>
-          <p className="mt-1 text-xs text-slate-500">Übernommen in die Planung: {fb.decision?.changed_vs_baseline ? "ja, Reihenfolge angepasst" : "nein, Ausgangsverteilung bleibt"}.</p></Card>
-      </div>
-      <ul className="mt-3 space-y-1 text-sm">{(fb.decision?.slots ?? []).map((x: S) => <li key={x.date} className="rounded border border-slate-200 bg-white p-2">{fmtPlanned(x.date, x.time)} · {x.type} · <b>{x.reel_id ?? "Lücke"}</b>{x.explore && <> <Badge c="blue">Explore</Badge></>}<div className="text-xs text-slate-500">{x.why}</div></li>)}</ul>
-    </main>
+    </div>
   );
 }
