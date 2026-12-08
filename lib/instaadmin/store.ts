@@ -5,14 +5,18 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { previewAllowed, type Env } from "./auth.ts";
 
+// Invented TEST data shipped with the code (lib/instaadmin/fixture). Only for local dev and Vercel PREVIEW deployments, never production.
+export const fixtureAllowed = (env: Env) => env.INSTAADMIN_DATA_SOURCE === "fixture" && (env.NODE_ENV !== "production" || env.VERCEL_ENV === "preview");
+
 export type Loaded<T> = { state: "ok"; data: T } | { state: "not_configured" | "unavailable" | "not_found" };
 export const KEY_RE = /^(reels|stories)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9.-]*\.(png|mp4|jpg)$/i;
 
 async function raw(rel: string, env: Env, fetchImpl: typeof fetch): Promise<Loaded<Buffer>> {
   if (rel.includes("..") || rel.startsWith("/")) return { state: "not_found" };
   try {
-    if (previewAllowed(env) && env.INSTAADMIN_SNAPSHOT_DIR) {
-      const dir = path.resolve(env.INSTAADMIN_SNAPSHOT_DIR), f = path.resolve(dir, rel === "snapshot.json" ? rel : path.join("assets", rel));
+    const fixture = fixtureAllowed(env), local = previewAllowed(env) && env.INSTAADMIN_SNAPSHOT_DIR;
+    if (fixture || local) {
+      const dir = path.resolve(fixture ? path.join(process.cwd(), "lib/instaadmin/fixture") : (env.INSTAADMIN_SNAPSHOT_DIR as string)), f = path.resolve(dir, rel === "snapshot.json" ? rel : path.join("assets", rel));
       if (!f.startsWith(dir + path.sep)) return { state: "not_found" };
       return { state: "ok", data: await readFile(f) };
     }
