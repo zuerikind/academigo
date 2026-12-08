@@ -1,0 +1,892 @@
+{
+ "schema": 1,
+ "is_test_data": true,
+ "generated_at": "2026-12-20T09:00:00.000Z",
+ "timezone": "Europe/Zurich",
+ "summary": {
+  "next_post": {
+   "id": "test-plan-a",
+   "date": "2026-12-21",
+   "time": "18:00",
+   "status_label": "Freigegeben",
+   "topic": "Testthema"
+  },
+  "last_published": {
+   "id": "test-matura-9",
+   "posted_at": "2026-12-10T17:00:00.000Z",
+   "permalink": "https://www.instagram.com/reel/TEST9/"
+  },
+  "last_run": {
+   "date": "2026-12-20",
+   "exit": 5,
+   "label": "credentials problem",
+   "outcome": "Fehler"
+  },
+  "sync_at": "2026-12-20T09:00:00.000Z"
+ },
+ "reels": [
+  {
+   "id": "test-gymi-zh-1",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 1",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "langgymi"
+   },
+   "hook": "Testhook 1",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST1/",
+    "posted_at": "2026-12-02T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-04T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 900,
+    "views": 1500,
+    "avg_watch_s": 18,
+    "avg_watch_ratio": 0.6,
+    "saves": 30,
+    "shares": 9,
+    "likes": 80,
+    "comments": 4,
+    "insights": null
+   },
+   "assets": {
+    "cover": "reels/test-gymi-zh-1/cover.png",
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-2",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 2",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "kurzgymi"
+   },
+   "hook": "Testhook 2",
+   "hook_type": "plausible-wrong",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST2/",
+    "posted_at": "2026-12-03T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-05T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 1200,
+    "views": 2100,
+    "avg_watch_s": 21,
+    "avg_watch_ratio": 0.7,
+    "saves": 66,
+    "shares": 20,
+    "likes": 120,
+    "comments": 9,
+    "insights": null
+   },
+   "assets": {
+    "cover": "reels/test-gymi-zh-2/cover.png",
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-3",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 3",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "langgymi"
+   },
+   "hook": "Testhook 3",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST3/",
+    "posted_at": "2026-12-04T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-06T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 400,
+    "views": 700,
+    "avg_watch_s": 14,
+    "avg_watch_ratio": 0.467,
+    "saves": 6,
+    "shares": 2,
+    "likes": 30,
+    "comments": 1,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-4",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 4",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "kurzgymi"
+   },
+   "hook": "Testhook 4",
+   "hook_type": "plausible-wrong",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST4/",
+    "posted_at": "2026-12-05T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-12T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 1000,
+    "views": 1700,
+    "avg_watch_s": 20,
+    "avg_watch_ratio": 0.667,
+    "saves": 52,
+    "shares": 15,
+    "likes": 90,
+    "comments": 5,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-5",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 5",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "langgymi"
+   },
+   "hook": "Testhook 5",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST5/",
+    "posted_at": "2026-12-06T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-13T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 800,
+    "views": 1300,
+    "avg_watch_s": 16,
+    "avg_watch_ratio": 0.533,
+    "saves": 18,
+    "shares": 5,
+    "likes": 60,
+    "comments": 2,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-6",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 6",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "kurzgymi"
+   },
+   "hook": "Testhook 6",
+   "hook_type": "plausible-wrong",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST6/",
+    "posted_at": "2026-12-07T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-14T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 1100,
+    "views": 1900,
+    "avg_watch_s": 22,
+    "avg_watch_ratio": 0.733,
+    "saves": 60,
+    "shares": 18,
+    "likes": 100,
+    "comments": 6,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-7",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 7",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "langgymi"
+   },
+   "hook": "Testhook 7",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST7/",
+    "posted_at": "2026-12-08T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-15T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 700,
+    "views": 1100,
+    "avg_watch_s": 15,
+    "avg_watch_ratio": 0.5,
+    "saves": 14,
+    "shares": 4,
+    "likes": 50,
+    "comments": 2,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-gymi-zh-8",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 8",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "kurzgymi"
+   },
+   "hook": "Testhook 8",
+   "hook_type": "plausible-wrong",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST8/",
+    "posted_at": "2026-12-09T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-16T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 950,
+    "views": 1600,
+    "avg_watch_s": 19,
+    "avg_watch_ratio": 0.633,
+    "saves": 48,
+    "shares": 14,
+    "likes": 85,
+    "comments": 4,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-matura-9",
+   "status": "posted",
+   "status_label": "Veröffentlicht",
+   "topic": "Testaufgabe 9",
+   "audience": {
+    "segment": "matura",
+    "level": "matura"
+   },
+   "hook": "Testhook 9",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 30,
+   "cta_url": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "caption": null,
+   "planned_date": null,
+   "planned_time": null,
+   "last_error": null,
+   "instagram": {
+    "permalink": "https://www.instagram.com/reel/TEST9/",
+    "posted_at": "2026-12-10T17:00:00.000Z",
+    "state": "published"
+   },
+   "metrics": {
+    "measured_at": "2026-12-17T17:00:00.000Z",
+    "age_h": 168,
+    "reach": null,
+    "views": null,
+    "avg_watch_s": null,
+    "avg_watch_ratio": null,
+    "saves": null,
+    "shares": null,
+    "likes": 3,
+    "comments": 0,
+    "insights": null
+   },
+   "assets": {
+    "cover": null,
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-plan-a",
+   "status": "approved",
+   "status_label": "Freigegeben",
+   "topic": "Testthema",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "kurzgymi"
+   },
+   "hook": "Hook test-plan-a",
+   "hook_type": "plausible-wrong",
+   "format": "silent-task-reel",
+   "duration_s": 31,
+   "cta_url": null,
+   "caption": null,
+   "planned_date": "2026-12-21",
+   "planned_time": "18:00",
+   "last_error": null,
+   "instagram": null,
+   "metrics": null,
+   "assets": {
+    "cover": "reels/test-plan-a/cover.png",
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-plan-b",
+   "status": "draft",
+   "status_label": "Entwurf",
+   "topic": "Testthema",
+   "audience": {
+    "segment": "gymi-zh",
+    "level": "langgymi"
+   },
+   "hook": "Hook test-plan-b",
+   "hook_type": "surprising-result",
+   "format": "silent-task-reel",
+   "duration_s": 31,
+   "cta_url": null,
+   "caption": null,
+   "planned_date": "2026-12-22",
+   "planned_time": "18:00",
+   "last_error": null,
+   "instagram": null,
+   "metrics": null,
+   "assets": {
+    "cover": "reels/test-plan-b/cover.png",
+    "mp4": null
+   }
+  },
+  {
+   "id": "test-plan-c",
+   "status": "approved",
+   "status_label": "Freigegeben",
+   "topic": "Testthema",
+   "audience": {
+    "segment": "matura",
+    "level": "matura"
+   },
+   "hook": "Hook test-plan-c",
+   "hook_type": "task-question",
+   "format": "silent-task-reel",
+   "duration_s": 31,
+   "cta_url": null,
+   "caption": null,
+   "planned_date": "2026-12-23",
+   "planned_time": "18:00",
+   "last_error": null,
+   "instagram": null,
+   "metrics": null,
+   "assets": {
+    "cover": "reels/test-plan-c/cover.png",
+    "mp4": null
+   }
+  }
+ ],
+ "stories": [
+  {
+   "id": "test-story-set",
+   "status": "approved",
+   "status_label": "Freigegeben",
+   "topic": "Teststory",
+   "audience": {
+    "segment": "gymi-zh"
+   },
+   "link": "https://www.academigo.xyz/de/gymi-mathe-check",
+   "posted_at": null,
+   "frames": [
+    {
+     "n": 1,
+     "state": "bestätigt",
+     "confirmed": true,
+     "asset_png": "stories/test-story-set/story-01.png",
+     "asset_mp4": null
+    },
+    {
+     "n": 2,
+     "state": "unklar (nicht erneut senden)",
+     "confirmed": false,
+     "asset_png": "stories/test-story-set/story-02.png",
+     "asset_mp4": null
+    },
+    {
+     "n": 3,
+     "state": "nicht gesendet",
+     "confirmed": false,
+     "asset_png": "stories/test-story-set/story-03.png",
+     "asset_mp4": null
+    }
+   ],
+   "insights": null
+  }
+ ],
+ "runs": [
+  {
+   "date": "2026-12-18",
+   "exit": 0,
+   "label": "posted test-gymi-zh-5",
+   "outcome": "ok"
+  },
+  {
+   "date": "2026-12-19",
+   "exit": 4,
+   "label": "nothing approved and due",
+   "outcome": "übersprungen"
+  },
+  {
+   "date": "2026-12-20",
+   "exit": 5,
+   "label": "credentials problem",
+   "outcome": "Fehler"
+  }
+ ],
+ "week_plan": {
+  "week": "2026-W52",
+  "from": "2026-12-21",
+  "slots": [
+   {
+    "date": "2026-12-21",
+    "time": "18:00",
+    "type": "gymi",
+    "reel_id": "test-plan-a",
+    "explore": false,
+    "why": "x"
+   },
+   {
+    "date": "2026-12-22",
+    "time": "18:00",
+    "type": "gymi",
+    "reel_id": "test-plan-b",
+    "explore": false,
+    "why": "x"
+   },
+   {
+    "date": "2026-12-23",
+    "time": "18:00",
+    "type": "matura",
+    "reel_id": "test-plan-c",
+    "explore": false,
+    "why": "x"
+   }
+  ]
+ },
+ "comparison": [
+  {
+   "segment": "gymi-zh",
+   "window": "48h",
+   "n": 3,
+   "comparable": true,
+   "small_sample": true,
+   "rows": [
+    {
+     "id": "test-gymi-zh-1",
+     "hook_type": "task-question",
+     "reach": 900,
+     "saves_shares_per_reach": 0.0433
+    },
+    {
+     "id": "test-gymi-zh-2",
+     "hook_type": "plausible-wrong",
+     "reach": 1200,
+     "saves_shares_per_reach": 0.0717
+    },
+    {
+     "id": "test-gymi-zh-3",
+     "hook_type": "task-question",
+     "reach": 400,
+     "saves_shares_per_reach": 0.02
+    }
+   ]
+  },
+  {
+   "segment": "gymi-zh",
+   "window": "7d",
+   "n": 5,
+   "comparable": true,
+   "small_sample": false,
+   "rows": [
+    {
+     "id": "test-gymi-zh-4",
+     "hook_type": "plausible-wrong",
+     "reach": 1000,
+     "saves_shares_per_reach": 0.067
+    },
+    {
+     "id": "test-gymi-zh-5",
+     "hook_type": "task-question",
+     "reach": 800,
+     "saves_shares_per_reach": 0.0288
+    },
+    {
+     "id": "test-gymi-zh-6",
+     "hook_type": "plausible-wrong",
+     "reach": 1100,
+     "saves_shares_per_reach": 0.0709
+    },
+    {
+     "id": "test-gymi-zh-7",
+     "hook_type": "task-question",
+     "reach": 700,
+     "saves_shares_per_reach": 0.0257
+    },
+    {
+     "id": "test-gymi-zh-8",
+     "hook_type": "plausible-wrong",
+     "reach": 950,
+     "saves_shares_per_reach": 0.0653
+    }
+   ]
+  },
+  {
+   "segment": "matura",
+   "window": "7d",
+   "n": 1,
+   "comparable": false,
+   "small_sample": true,
+   "rows": [
+    {
+     "id": "test-matura-9",
+     "hook_type": "task-question",
+     "reach": null,
+     "saves_shares_per_reach": null
+    }
+   ]
+  }
+ ],
+ "feedback_loop": {
+  "answer": {
+   "what": "Reihenfolge nach Messwerten angepasst (2 Plätze). Der Explore-Platz am 2026-12-27 ist noch leer.",
+   "why": "Zu wenig Daten: matura 0 von 5 vergleichbaren Reels ausgewertet; hsg 0 von 5 vergleichbaren Reels ausgewertet. Die Regel lernt erst ab 5 Reels je Zielgruppe, gemessen 3–10 Tage nach dem Post.",
+   "decided_by": "regeln",
+   "ai_involved": false,
+   "adopted_in_plan": true
+  },
+  "used_data": [
+   {
+    "id": "test-gymi-zh-1",
+    "measured_at": "2026-12-04T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 900,
+    "views": 1500,
+    "saves_shares_per_reach": 0.0433,
+    "counted": false,
+    "reason": "zu früh gemessen (48 Std. nach Post, Regel: ab 3 Tagen)"
+   },
+   {
+    "id": "test-gymi-zh-2",
+    "measured_at": "2026-12-05T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 1200,
+    "views": 2100,
+    "saves_shares_per_reach": 0.0717,
+    "counted": false,
+    "reason": "zu früh gemessen (48 Std. nach Post, Regel: ab 3 Tagen)"
+   },
+   {
+    "id": "test-gymi-zh-3",
+    "measured_at": "2026-12-06T17:00:00.000Z",
+    "age_h": 48,
+    "reach": 400,
+    "views": 700,
+    "saves_shares_per_reach": 0.02,
+    "counted": false,
+    "reason": "zu früh gemessen (48 Std. nach Post, Regel: ab 3 Tagen)"
+   },
+   {
+    "id": "test-gymi-zh-4",
+    "measured_at": "2026-12-12T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 1000,
+    "views": 1700,
+    "saves_shares_per_reach": 0.067,
+    "counted": true,
+    "reason": "zählt für den Vergleich"
+   },
+   {
+    "id": "test-gymi-zh-5",
+    "measured_at": "2026-12-13T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 800,
+    "views": 1300,
+    "saves_shares_per_reach": 0.0288,
+    "counted": true,
+    "reason": "zählt für den Vergleich"
+   },
+   {
+    "id": "test-gymi-zh-6",
+    "measured_at": "2026-12-14T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 1100,
+    "views": 1900,
+    "saves_shares_per_reach": 0.0709,
+    "counted": true,
+    "reason": "zählt für den Vergleich"
+   },
+   {
+    "id": "test-gymi-zh-7",
+    "measured_at": "2026-12-15T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 700,
+    "views": 1100,
+    "saves_shares_per_reach": 0.0257,
+    "counted": true,
+    "reason": "zählt für den Vergleich"
+   },
+   {
+    "id": "test-gymi-zh-8",
+    "measured_at": "2026-12-16T17:00:00.000Z",
+    "age_h": 168,
+    "reach": 950,
+    "views": 1600,
+    "saves_shares_per_reach": 0.0653,
+    "counted": true,
+    "reason": "zählt für den Vergleich"
+   },
+   {
+    "id": "test-matura-9",
+    "measured_at": "2026-12-17T17:00:00.000Z",
+    "age_h": 168,
+    "reach": null,
+    "views": null,
+    "saves_shares_per_reach": null,
+    "counted": false,
+    "reason": "Reichweite fehlt"
+   }
+  ],
+  "kind": "regeln",
+  "ai_step": null,
+  "ai_note": "Kein KI-Schritt beteiligt: Die Wochenplanung folgt festen Regeln in tools/week.mjs.",
+  "week": "2026-W52",
+  "planned_from": "2026-12-21",
+  "generated_at": "2026-12-20T09:00:00.000Z",
+  "rule": "Ab 5 vergleichbaren, gemessenen Beiträgen je Zielgruppe (Messung 3–10 Tage nach dem Post) wird nach Speicherungen+Teilungen pro Reichweite sortiert. Davor bleibt die Ausgangsverteilung (Queue-Reihenfolge). Der letzte Gymi-Platz ist Explore-Platz (neuer Hook/neues Format).",
+  "inputs": {
+   "posted_total": 9,
+   "per_segment": [
+    {
+     "segment": "gymi-zh",
+     "posted": 8,
+     "comparable": 5,
+     "needed": 5,
+     "enough": true,
+     "by_hook": [
+      {
+       "hook_type": "plausible-wrong",
+       "n": 3,
+       "saves_shares_per_reach": 0.0677
+      },
+      {
+       "hook_type": "task-question",
+       "n": 2,
+       "saves_shares_per_reach": 0.0272
+      }
+     ]
+    },
+    {
+     "segment": "matura",
+     "posted": 1,
+     "comparable": 0,
+     "needed": 5,
+     "enough": false,
+     "by_hook": []
+    },
+    {
+     "segment": "hsg",
+     "posted": 0,
+     "comparable": 0,
+     "needed": 5,
+     "enough": false,
+     "by_hook": []
+    }
+   ],
+   "missing_metrics": [
+    {
+     "id": "test-matura-9",
+     "reason": "Reichweite nicht erhoben (Insights-Berechtigung oder Messung fehlt)"
+    }
+   ]
+  },
+  "decision": {
+   "changed_vs_baseline": true,
+   "summary": "Reihenfolge aus Messwerten gelernt (2 Plätze).",
+   "slots": [
+    {
+     "date": "2026-12-21",
+     "time": "18:00",
+     "type": "gymi",
+     "reel_id": "test-plan-a",
+     "explore": false,
+     "why": "gelernt aus 5 Beiträgen derselben Zielgruppe (Speicherungen+Teilungen pro Reichweite, Alter 3-10 Tage)"
+    },
+    {
+     "date": "2026-12-22",
+     "time": "18:00",
+     "type": "gymi",
+     "reel_id": "test-plan-b",
+     "explore": false,
+     "why": "gelernt aus 5 Beiträgen derselben Zielgruppe (Speicherungen+Teilungen pro Reichweite, Alter 3-10 Tage)"
+    },
+    {
+     "date": "2026-12-23",
+     "time": "18:00",
+     "type": "matura",
+     "reel_id": "test-plan-c",
+     "explore": false,
+     "why": "Ausgangsverteilung (Queue-Reihenfolge)"
+    },
+    {
+     "date": "2026-12-24",
+     "time": "18:00",
+     "type": "gymi",
+     "reel_id": null,
+     "explore": false,
+     "why": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+    },
+    {
+     "date": "2026-12-25",
+     "time": "18:00",
+     "type": "gymi",
+     "reel_id": null,
+     "explore": false,
+     "why": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+    },
+    {
+     "date": "2026-12-26",
+     "time": "18:00",
+     "type": "hsg-refresher",
+     "reel_id": null,
+     "explore": false,
+     "why": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+    },
+    {
+     "date": "2026-12-27",
+     "time": "18:00",
+     "type": "gymi",
+     "reel_id": null,
+     "explore": true,
+     "why": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+    }
+   ]
+  },
+  "proposals": [
+   {
+    "text": "Explore-Platz am 2026-12-27 ist leer.",
+    "reason": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+   },
+   {
+    "text": "Zielgruppe matura: 0 von 5 vergleichbaren Reels ausgewertet. Noch keine Lernregel.",
+    "reason": "zu wenig Daten"
+   },
+   {
+    "text": "Zielgruppe hsg: 0 von 5 vergleichbaren Reels ausgewertet. Noch keine Lernregel.",
+    "reason": "zu wenig Daten"
+   }
+  ],
+  "next_test": {
+   "date": "2026-12-27",
+   "reel_id": null,
+   "why": "LÜCKE: kein Inhalt im Vorrat (Aufgabe in tasks.json ergänzen oder eigenes MP4 eintragen)"
+  },
+  "insufficient": [
+   "matura",
+   "hsg"
+  ]
+ },
+ "asset_status": {
+  "reels/test-gymi-zh-1/cover.png": "bereit",
+  "reels/test-gymi-zh-2/cover.png": "bereit",
+  "reels/test-plan-a/cover.png": "bereit",
+  "reels/test-plan-b/cover.png": "bereit",
+  "reels/test-plan-c/cover.png": "bereit",
+  "stories/test-story-set/story-01.png": "bereit",
+  "stories/test-story-set/story-02.png": "bereit",
+  "stories/test-story-set/story-03.png": "bereit"
+ }
+}

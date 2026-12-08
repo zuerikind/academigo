@@ -13,6 +13,8 @@ const Badge = ({ children, c = "slate" }: { children: React.ReactNode; c?: "slat
   return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${m[c]}`}>{children}</span>;
 };
 const statusColor = (s: string) => (s === "posted" ? "green" : s === "approved" ? "blue" : s === "failed" ? "red" : "slate") as "green" | "blue" | "red" | "slate";
+const insightNote = (m: S) => { const i = m.insights; if (!i || i.state === "ok") return m.reach == null && !i ? <div className="text-xs text-amber-800">Insights noch nicht erhoben</div> : null;
+  return <div className="text-xs text-amber-800">{i.state === "rejected" ? `Meta lehnt ab: ${i.message ?? "Berechtigung fehlt"}` : i.state === "token_invalid" ? "Token ungültig (Meta, Code 190)" : i.state === "empty" ? "Meta hat noch keine Werte geliefert" : `Abruf fehlgeschlagen: ${i.message ?? ""}`}</div>; };
 const H = ({ id, children }: { id: string; children: React.ReactNode }) => <h2 id={id} className="mb-3 mt-8 text-lg font-semibold">{children}</h2>;
 
 export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boolean }) {
@@ -24,10 +26,10 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
   const published = reels.filter((r) => r.instagram?.posted_at);
   return (
     <main className="mx-auto max-w-5xl p-4 pb-16">
-      {preview && <p className="mb-3 rounded bg-red-600 p-2 text-center text-sm font-semibold text-white">VORSCHAU ohne Anmeldung (nur lokal, `next dev`). In Produktion nicht möglich.</p>}
+      {preview && <p className="mb-3 rounded bg-red-600 p-2 text-center text-sm font-semibold text-white">VORSCHAU ohne Passwort (nur lokal, `next dev`). In Produktion nicht möglich.</p>}
       {s.is_test_data && <p className="mb-3 rounded bg-fuchsia-700 p-2 text-center text-sm font-semibold text-white">TESTDATEN: erfundene Beiträge und Zahlen, keine echten Daten.</p>}
       <header className="flex items-center justify-between"><h1 className="text-xl font-semibold">Instagram-Admin</h1>
-        <form method="post" action="/api/instaadmin/logout"><button className="text-sm text-slate-500 underline">Abmelden</button></form></header>
+        <form method="post" action="/api/instaadmin/logout"><button className="text-sm text-slate-500 underline">Sperren</button></form></header>
       <p className="mt-1 text-sm text-slate-600">Nur lesend. Hier wird nichts gesendet, gepostet oder freigegeben.</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -66,7 +68,7 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
       <p className="mb-2 text-sm text-slate-600">«fehlt» heisst: nicht erhoben, nicht null. Story-Zahlen: nicht abrufbar (Story-Insights sind nur 24 Stunden verfügbar und werden noch nicht erfasst).</p>
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-slate-100 text-xs uppercase text-slate-500"><tr>{["Reel", "Erhoben", "Reichweite", "Views", "Ø Wiedergabe", "Speicherungen", "Teilungen"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>
         {published.length === 0 && <tr><td colSpan={7} className="p-3 text-slate-500">Noch keine veröffentlichten Reels.</td></tr>}
-        {published.map((r) => { const m = r.metrics ?? {}; return <tr key={r.id} className="border-t border-slate-100"><td className="p-2">{r.topic}<div className="text-xs text-slate-500">{fmtZurich(r.instagram.posted_at)}</div></td>
+        {published.map((r) => { const m = r.metrics ?? {}; return <tr key={r.id} className="border-t border-slate-100"><td className="p-2">{r.topic}<div className="text-xs text-slate-500">{fmtZurich(r.instagram.posted_at)}</div>{insightNote(m)}</td>
           <td className="p-2">{m.measured_at ? <>{fmtZurich(m.measured_at)}<div className="text-xs text-slate-500">{m.age_h != null ? `${Math.round(m.age_h)} Std. nach Post` : ""}</div></> : MISSING}</td>
           <td className="p-2">{fmtNum(m.reach)}</td><td className="p-2">{fmtNum(m.views)}</td><td className="p-2">{fmtSec(m.avg_watch_s)}{m.avg_watch_ratio != null && <div className="text-xs text-slate-500">{fmtPct(m.avg_watch_ratio)} von {fmtSec(r.duration_s)}</div>}</td><td className="p-2">{fmtNum(m.saves)}</td><td className="p-2">{fmtNum(m.shares)}</td></tr>; })}
       </tbody></table></div>
@@ -77,6 +79,12 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
           <ul className="mt-1 text-slate-600">{c.rows.map((x: S) => <li key={x.id}>{x.hook_type}: Speicherungen+Teilungen pro Reichweite {x.saves_shares_per_reach == null ? MISSING : fmtPct(x.saves_shares_per_reach)}</li>)}</ul></div>)}
 
       <H id="loop">Feedback-Loop</H>
+      {fb.answer && <Card title="Was ändern wir als Nächstes und warum?" tone="border-blue-300">
+        <p className="text-base font-medium">{fb.answer.what}</p><p className="mt-1 text-sm text-slate-700"><b>Warum:</b> {fb.answer.why}</p>
+        <p className="mt-2 text-sm">Entschieden von: <Badge c={fb.answer.ai_involved ? "blue" : "slate"}>{fb.answer.ai_involved ? "KI beteiligt" : "Regeln, keine KI"}</Badge> · In die Planung übernommen: {fb.answer.adopted_in_plan ? "ja" : "nein"}</p>
+        <div className="mt-2 text-sm"><b>Verwendete Messwerte</b><ul className="mt-1 space-y-1">{(fb.used_data ?? []).map((u: S) => <li key={u.id} className="text-slate-700">{u.id}: Reichweite {fmtNum(u.reach)}, Views {fmtNum(u.views)}, gemessen {u.measured_at ? `${fmtZurich(u.measured_at)} (${u.age_h} Std. nach Post)` : MISSING} <Badge c={u.counted ? "green" : "amber"}>{u.reason}</Badge></li>)}</ul></div>
+      </Card>}
+      <div className="mt-3" />
       <Card title={`Wochenplanung ${fb.week ?? ""}`}>
         <p className="text-sm"><Badge c={fb.ai_step ? "blue" : "slate"}>{fb.ai_step ? "KI-Schritt" : "Regeln"}</Badge> {fb.ai_note}</p>
         <p className="mt-2 text-sm text-slate-600"><b>Regel:</b> {fb.rule}</p>
