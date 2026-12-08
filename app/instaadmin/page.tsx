@@ -12,13 +12,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   if (!v.ok) {
     const err = ERR[(await searchParams).error ?? ""] ?? (v.status === 503 ? ERR.unavailable : null);
     return (
-      <main className="mx-auto max-w-sm p-6">
-        <h1 className="mb-4 text-xl font-semibold">Instagram-Admin</h1>
-        {err && <p role="alert" className="mb-3 rounded bg-red-50 p-2 text-sm text-red-800">{err}</p>}
-        <form method="post" action="/api/instaadmin/login" className="space-y-3">
-          <label htmlFor="pw" className="block text-sm font-medium">Passwort</label>
-          <input id="pw" name="password" type="password" autoComplete="current-password" required className="w-full rounded border border-slate-300 p-2" />
-          <button className="w-full rounded bg-slate-900 p-2 font-medium text-white">Öffnen</button>
+      <main className="ia-login">
+        <form method="post" action="/api/instaadmin/login" className="ia-glass">
+          <h1>Instagram-Admin</h1>
+          {err && <p role="alert" className="err">{err}</p>}
+          <label htmlFor="pw">Passwort</label>
+          <input id="pw" name="password" type="password" autoComplete="current-password" autoFocus required />
+          <button className="ia-btn primary">Öffnen</button>
         </form>
       </main>
     );

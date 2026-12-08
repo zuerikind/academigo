@@ -11,6 +11,20 @@ export const fixtureAllowed = (env: Env) => env.INSTAADMIN_DATA_SOURCE === "fixt
 export type Loaded<T> = { state: "ok"; data: T } | { state: "not_configured" | "unavailable" | "not_found" };
 export const KEY_RE = /^(reels|stories)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9.-]*\.(png|mp4|jpg)$/i;
 
+// Storage access. Plain mode: INSTAADMIN_STORE_URL is an object-store base URL and STORE_KEY a bearer.
+// Scoped mode (Supabase): STORE_URL = project URL, STORE_KEY = publishable key, STORE_EMAIL/PASSWORD = a READ-only technical user (bucket instaadmin-private only, no profile, no app rights).
+let tok: { value: string; exp: number } | null = null;
+export const resetReaderToken = () => { tok = null; };
+async function readerAccess(env: Env, fetchImpl: typeof fetch): Promise<{ base: string; headers: Record<string, string> } | null> {
+  const url = env.INSTAADMIN_STORE_URL as string;
+  if (!env.INSTAADMIN_STORE_EMAIL) return { base: url, headers: { Authorization: `Bearer ${env.INSTAADMIN_STORE_KEY}` } };
+  if (!tok || tok.exp < Date.now() + 60_000) {
+    const r = await fetchImpl(`${url}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: env.INSTAADMIN_STORE_KEY as string, "Content-Type": "application/json" }, body: JSON.stringify({ email: env.INSTAADMIN_STORE_EMAIL, password: env.INSTAADMIN_STORE_PASSWORD }), cache: "no-store" });
+    if (!r.ok) return null; const j = await r.json(); tok = { value: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  }
+  return { base: `${url}/storage/v1/object/authenticated/instaadmin-private/`, headers: { apikey: env.INSTAADMIN_STORE_KEY as string, Authorization: `Bearer ${tok.value}` } };
+}
+
 async function raw(rel: string, env: Env, fetchImpl: typeof fetch): Promise<Loaded<Buffer>> {
   if (rel.includes("..") || rel.startsWith("/")) return { state: "not_found" };
   try {
@@ -21,7 +35,8 @@ async function raw(rel: string, env: Env, fetchImpl: typeof fetch): Promise<Load
       return { state: "ok", data: await readFile(f) };
     }
     if (!env.INSTAADMIN_STORE_URL || !env.INSTAADMIN_STORE_KEY) return { state: "not_configured" };
-    const r = await fetchImpl(env.INSTAADMIN_STORE_URL + (rel === "snapshot.json" ? rel : `assets/${rel}`), { headers: { Authorization: `Bearer ${env.INSTAADMIN_STORE_KEY}` }, cache: "no-store" });
+    const acc = await readerAccess(env, fetchImpl); if (!acc) return { state: "unavailable" };
+    const r = await fetchImpl(acc.base + (rel === "snapshot.json" ? rel : `assets/${rel}`), { headers: acc.headers, cache: "no-store" });
     if (r.status === 404) return { state: "not_found" };
     return r.ok ? { state: "ok", data: Buffer.from(await r.arrayBuffer()) } : { state: "unavailable" };
   } catch (e) { return { state: (e as NodeJS.ErrnoException)?.code === "ENOENT" ? "not_found" : "unavailable" }; }

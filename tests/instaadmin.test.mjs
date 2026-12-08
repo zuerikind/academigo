@@ -92,3 +92,14 @@ test("fixture data: only in local dev and Vercel preview, never production; stil
 });
 test("the password never appears in logs", () => assert.ok(!logs.join("\n").includes(PW)));
 test.after(() => srv.close());
+
+test("scoped reader: logs in once with the publishable key, reads the private bucket with the user token, no service key involved", async () => {
+  const { resetReaderToken } = await import("../lib/instaadmin/store.ts"); resetReaderToken();
+  const calls = [], f = async (url, init) => { calls.push({ url: String(url), init }); return String(url).includes("/auth/v1/token") ? Response.json({ access_token: "USER-JWT", expires_in: 3600 }) : new Response(JSON.stringify(SNAP)); };
+  const env = { INSTAADMIN_STORE_URL: "https://p.supabase.co", INSTAADMIN_STORE_KEY: "sb_publishable_x", INSTAADMIN_STORE_EMAIL: "r@x.invalid", INSTAADMIN_STORE_PASSWORD: "pw" };
+  assert.equal((await loadSnapshot(env, f)).state, "ok"); assert.equal((await loadSnapshot(env, f)).state, "ok");
+  assert.equal(calls.filter((c) => c.url.includes("/auth/v1/token")).length, 1);
+  const rd = calls.find((c) => c.url.includes("/storage/")); assert.equal(rd.url, "https://p.supabase.co/storage/v1/object/authenticated/instaadmin-private/snapshot.json");
+  assert.equal(rd.init.headers.Authorization, "Bearer USER-JWT"); assert.equal(rd.init.headers.apikey, "sb_publishable_x"); resetReaderToken();
+  assert.equal((await loadSnapshot(env, async () => new Response("{}", { status: 400 }))).state, "unavailable"); // failed login = unavailable, never a leak
+});
