@@ -8,6 +8,8 @@ export function proxy(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
+    pathname === "/instaadmin" || // private dashboard: not localised, not indexed
+
     pathname.includes(".")
   ) {
     return NextResponse.next();
