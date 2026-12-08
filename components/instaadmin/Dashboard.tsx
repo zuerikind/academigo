@@ -94,10 +94,11 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
           {sum.next_post ? <><p className="ia-big">{fmtPlanned(sum.next_post.date, sum.next_post.time)}</p><p className="ia-sub">{sum.next_post.topic} · <Badge tone="info">{sum.next_post.status_label}</Badge></p></> : <p className="ia-sub">Nichts Geplantes.</p>}</div>
         <div className="ia-card ia-glass"><h2>Zuletzt veröffentlicht</h2>
           {sum.last_published ? <><p className="ia-big">{fmtZurich(sum.last_published.posted_at)}</p><p className="ia-sub">{reels.find((r) => r.id === sum.last_published.id)?.topic} · <a className="ia-link" href={sum.last_published.permalink} target="_blank" rel="noreferrer">auf Instagram öffnen</a></p></> : <p className="ia-sub">Noch nichts veröffentlicht.</p>}</div>
-        <div className={`ia-card ia-glass ${problems.length ? "bad" : syncStale ? "warn" : ""}`}><h2>Datenstand</h2>
+        <div className={`ia-card ia-glass ${problems.length ? "bad" : syncStale ? "warn" : ""}`}><h2>Datenstand (Snapshot)</h2>
           <p className="ia-big">{fmtZurich(s.generated_at)}</p>
           <p className="ia-sub">{ago(s.generated_at)} {syncStale ? <Badge tone="warn">Sync überfällig (&gt; {STALE_SYNC_H} Std.)</Badge> : <Badge tone="ok">aktuell</Badge>} {problems.length ? <Badge tone="bad">{problems.length} Fehler</Badge> : <Badge tone="ok">kein Fehler</Badge>}</p>
           {problems.slice(0, 3).map((p, i) => <p key={i} className="ia-note">{p}</p>)}
+          <p className="ia-note">{s.health?.dashboard_sync?.last_upload_at ? "Letzter belegter Upload (Lauf davor): " + new Date(s.health.dashboard_sync.last_upload_at).toLocaleString("de-CH", { timeZone: "Europe/Zurich" }) : "Upload-Zeitpunkt nicht belegt; belegt ist nur der Snapshot-Stand oben."}</p>
           {syncStale && <p className="ia-note">Zuletzt bestätigter Stand; der PC war evtl. aus. Vorschauen bleiben erhalten.</p>}</div>
       </section>
 
@@ -182,6 +183,8 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
           <p className="ia-sub">Zuletzt bestätigt: {s.health.last_confirmed_publication ? <>{s.health.last_confirmed_publication.reel_id} · <a href={s.health.last_confirmed_publication.permalink} rel="noreferrer" target="_blank">Permalink</a> · Post-ID {s.health.last_confirmed_publication.post_id}</> : MISSING}</p>
           <p className="ia-sub">Nächster Slot: {s.health.next_slot ? fmtPlanned(s.health.next_slot.date, s.health.next_slot.time) + " · " + s.health.next_slot.reel_id + " · " + s.health.next_slot.state : MISSING}</p>
           <ul className="ia-list">{(s.health.due_slots ?? []).map((d: S) => <li key={d.date + d.time}><Badge tone={d.confirmed ? "ok" : d.outcome === "übersprungen" ? "info" : "bad"}>{d.outcome}</Badge> {fmtPlanned(d.date, d.time)} {d.reel_id ?? ""} <span className="ia-note">{d.evidence}</span></li>)}</ul>
+          {(s.health.stories ?? []).length > 0 && <><h3 className="ia-label">Story-Sets (bestätigt je Frame)</h3><ul className="ia-list">{(s.health.stories as S[]).map((st) => <li key={st.id}><b>{st.id}</b> · {st.confirmed_frames}/{st.frames.length} bestätigt{st.planned ? " · geplant " + st.planned : ""}<br /><span className="ia-note">{st.frames.map((f: S) => "Frame " + f.n + ": " + f.state).join(" · ")}</span></li>)}</ul></>}
+          {(s.health.windows_tasks ?? []).length > 0 && <p className="ia-note">Windows-Aufgaben (letzter Lauf, Ergebnis): {(s.health.windows_tasks as S[]).filter((w) => /Tageslauf|Story/.test(w.name)).map((w) => w.name.replace("Academigo ", "") + " " + (w.last ? new Date(w.last).toLocaleString("de-CH", { timeZone: "Europe/Zurich" }) : "nie") + " → " + w.result).join(" · ")}</p>}
           <p className="ia-note">Dashboard-Sync: Snapshot {s.health.dashboard_sync?.snapshot_built_at ?? MISSING}. Insights: {(s.health.insights ?? []).map((i: S) => i.id + " gemessen " + (i.measured_at ?? "nicht")).join("; ") || MISSING}. {s.health.dry_run_note}</p></div></>}
       </section>}
 
