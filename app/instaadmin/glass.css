@@ -154,3 +154,4 @@ dialog.ia-dialog::backdrop { background: rgb(5 12 22 / 62%); -webkit-backdrop-fi
 /* long ids / text must wrap, never create sideways scrolling on phones */
 .ia-app :is(.ia-big, .ia-sub, .ia-note, .ia-item, .ia-card, .ia-answer, .ia-row .what) { overflow-wrap: anywhere; min-width: 0; }
 .ia-cols > *, .ia-status > * { min-width: 0; }
+.ia-badge { white-space: normal; max-width: 100%; }
