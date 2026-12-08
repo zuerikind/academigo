@@ -23,6 +23,8 @@ const SLOT_TONE: Record<string, Tone> = { published: "ok", scheduled: "info", du
 const SLOT_FILTER: Record<string, string[]> = { draft: ["needs_approval"], approved: ["scheduled", "due"], posted: ["published"], failed: ["missed", "empty_past", "empty"] };
 const GRACE_MS = 30 * 60_000; // a slot may still run 30 min after its time; later = missed, never made up
 const dayLabel = (d: string) => new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(d + "T12:00:00Z"));
+const storyBadge = (x: S) => (x.status === "posted" ? `Veröffentlicht · ${x.confirmed_frames ?? x.frames.filter((f: S) => f.confirmed).length} von ${x.frames.length} Frames` : x.status_label);
+const storyWhen = (x: S) => (x.posted_at ? `Veröffentlicht ${fmtZurich(x.posted_at)}` : x.planned_date ? `Geplant ${fmtPlanned(x.planned_date, x.planned_time)}` : "kein Termin, manuell nach Freigabe");
 const hasFailed = (x: S) => x.status === "failed" || (x.frames ?? []).some((f: S) => f.state === "Fehler");
 
 function Metric({ label, value, extra, state }: { label: string; value: string | number | null; extra?: string; state?: "zero" }) {
@@ -115,9 +117,9 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
                 <Badge tone={SLOT_TONE[x.st]}>{SLOT_TXT[x.st]}</Badge></button></li>; })}</ul></section>)}
             {dates.length === 0 && <p className="ia-note">Keine Slots für diesen Filter.</p>}</div>}
           {kind !== "reel" && <><h2 className="ia-label" style={{ marginTop: 18 }}>Story-Sets (eigener Zeitplan)</h2><ul className="ia-list">{storyRows.map((x) => <li key={x.id}><button className="ia-row" onClick={() => show("story", x)} aria-haspopup="dialog">
-            <span className="when">{x.posted_at ? fmtZurich(x.posted_at) : "kein Termin"}<small>manuell nach Freigabe</small></span>
+            <span className="when">{storyWhen(x)}</span>
             <span className="what"><b>{x.topic}</b><span>Story-Set · {x.audience?.segment ?? "—"}</span><span className="ia-frames">{x.frames.map((f: S) => <Badge key={f.n} tone={frameTone(f)}>Frame {f.n}: {frameLabel(f)}</Badge>)}</span></span>
-            <Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>)}{storyRows.length === 0 && <li className="ia-note">Keine Story-Sets für diesen Filter.</li>}</ul></>}
+            <Badge tone={statusTone(x.status)}>{storyBadge(x)}</Badge></button></li>)}{storyRows.length === 0 && <li className="ia-note">Keine Story-Sets für diesen Filter.</li>}</ul></>}
         </> : <ul className="ia-list">
           {shown.length === 0 && <li className="ia-note">Keine Einträge für diesen Filter.</li>}
           {shown.map(({ type, item: x }) => <li key={`${type}${x.id}`}><button className="ia-row" onClick={() => show(type, x)}><span className="when">{x.planned_date ? fmtPlanned(x.planned_date, x.planned_time) : "kein Termin"}</span><span className="what"><b>{x.topic}</b></span><Badge tone={statusTone(x.status)}>{x.status_label}</Badge></button></li>)}
@@ -127,14 +129,16 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
 
       {tab === "inhalte" && <section id="panel-inhalte" role="tabpanel" aria-labelledby="tab-inhalte" className="ia-section">
         <h1>Inhalte</h1><p className="ia-lede">Hochformat-Vorschauen. Antippen öffnet die MP4 mit Caption.</p>
-        <ul className="ia-grid">
+        <h2 className="ia-label" style={{ marginTop: 14 }}>Reels</h2><ul className="ia-grid">
           {reels.map((r) => <li key={r.id}><button className="ia-tile" style={{ width: "100%" }} onClick={() => show("reel", r)} aria-haspopup="dialog">
             <span className="ia-shot">{A(r.assets?.cover) ? <img src={A(r.assets.cover)!} alt={`Cover ${r.topic}`} loading="lazy" /> : "Cover fehlt"}</span>
             <b>{r.topic}</b><Badge tone={statusTone(r.status)}>{r.status_label}</Badge>
             <span className="ia-note" style={{ margin: 0 }}>{r.instagram?.permalink ? "auf Instagram veröffentlicht" : A(r.assets?.mp4) ? "MP4 bereit" : "MP4 nicht hochgeladen"}</span></button></li>)}
+        </ul>
+        <h2 className="ia-label" style={{ marginTop: 20 }}>Story-Sets · {stories.length}</h2><ul className="ia-grid">
           {stories.map((st) => <li key={st.id}><button className="ia-tile" style={{ width: "100%" }} onClick={() => show("story", st)} aria-haspopup="dialog">
             <span className="ia-shot">{A(st.frames[0]?.asset_png) ? <img src={A(st.frames[0].asset_png)!} alt={`Story ${st.topic}, Frame 1`} loading="lazy" /> : "Vorschau fehlt"}</span>
-            <b>Story: {st.topic}</b><Badge tone={statusTone(st.status)}>{st.status_label}</Badge><span className="ia-note" style={{ margin: 0 }}>{st.frames.length} Frames</span></button></li>)}
+            <b>{st.topic}</b><Badge tone={statusTone(st.status)}>{storyBadge(st)}</Badge><span className="ia-note" style={{ margin: 0 }}>{storyWhen(st)}</span></button></li>)}
         </ul>
       </section>}
 
