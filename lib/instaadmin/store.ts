@@ -9,7 +9,7 @@ import { previewAllowed, type Env } from "./auth.ts";
 export const fixtureAllowed = (env: Env) => env.INSTAADMIN_DATA_SOURCE === "fixture" && (env.NODE_ENV !== "production" || env.VERCEL_ENV === "preview");
 
 export type Loaded<T> = { state: "ok"; data: T } | { state: "not_configured" | "unavailable" | "not_found" };
-export const KEY_RE = /^(reels|reels-v2|stories|pilots)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9.-]*\.(png|mp4|jpg)$/i;
+export const KEY_RE = /^(reels|reels-v2|reels-v3|stories|pilots)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9.-]*\.(png|mp4|jpg|m4a)$/i;
 
 // Storage access. Plain mode: INSTAADMIN_STORE_URL is an object-store base URL and STORE_KEY a bearer.
 // Scoped mode (Supabase): STORE_URL = project URL, STORE_KEY = publishable key, STORE_EMAIL/PASSWORD = a READ-only technical user (bucket instaadmin-private only, no profile, no app rights).
@@ -62,4 +62,4 @@ export function serveBytes(buf: Buffer, type: string, range: string | null): Res
   end = Math.min(end, buf.length - 1);
   return new Response(new Uint8Array(buf.subarray(start, end + 1)), { status: 206, headers: { ...base, "Content-Range": `bytes ${start}-${end}/${buf.length}`, "Content-Length": String(end - start + 1) } });
 }
-export const mime = (key: string) => (key.endsWith(".mp4") ? "video/mp4" : key.endsWith(".jpg") ? "image/jpeg" : "image/png");
+export const mime = (key: string) => (key.endsWith(".mp4") ? "video/mp4" : key.endsWith(".m4a") ? "audio/mp4" : key.endsWith(".jpg") ? "image/jpeg" : "image/png");

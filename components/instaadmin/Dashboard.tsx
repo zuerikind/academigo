@@ -153,7 +153,21 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="info">Freigegeben und eingeplant</Badge><p className="ia-sub"><b>{n("eingeplant")}</b> Slots</p></li>
             <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="ok">Von Instagram bestätigt</Badge><p className="ia-sub"><b>{n("bestaetigt")}</b> mit Permalink</p></li>
             {(n("fehler") + n("unklar")) > 0 && <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="bad">Fehler oder unklar</Badge><p className="ia-sub"><b>{n("fehler") + n("unklar")}</b> Slot, siehe Betrieb</p></li>}</ul>; })()}
-        {(s.pending ?? []).length > 0 && <><h2 className="ia-label" style={{ marginTop: 14 }}>Zur Prüfung · {s.pending.length}</h2><ul className="ia-list">{(s.pending as S[]).map((p) => <li key={p.id} className="ia-card ia-glass">
+        {s.decision && (() => { const d = s.decision as S, its = (d.items as string[]).map((id) => (s.pending as S[] ?? []).find((x) => x.id === id)).filter(Boolean) as S[]; return <section className="ia-card ia-glass" aria-label="Entscheidung" style={{ marginTop: 14 }}>
+          <h2 className="ia-label">Entscheidung · Hook-Vergleich Tank</h2>
+          <p className="ia-sub"><b>{d.question}</b></p>
+          <p className="ia-note">Gleiche Aufgabe, Lösung, Länge und Ton; nur die erste Szene unterscheidet sich. {d.test} Datenstand des letzten erfolgreichen Syncs: <b>{fmtZurich(s.generated_at)}</b> ({ago(s.generated_at)}).</p>
+          {A(d.side_by_side?.file) && <figure style={{ margin: "8px 0" }}><figcaption className="ia-note">{d.side_by_side.label}</figcaption><video controls muted playsInline preload="metadata" src={A(d.side_by_side.file)!} style={{ width: "100%", maxWidth: 420, borderRadius: 10 }} /></figure>}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{its.map((p, i) => <div key={p.id} style={{ flex: "1 1 150px", minWidth: 0 }}>
+            <p className="ia-note" style={{ margin: "0 0 4px" }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge></p>
+            {(p.versions as S[] ?? []).map((v) => <div key={v.key}>{A(v.file) ? <video controls playsInline preload="none" poster={A(p.preview) ?? undefined} src={A(v.file)!} style={{ width: "100%", borderRadius: 10 }} /> : <p className="ia-note">Datei fehlt.</p>}<p className="ia-note">Prüfsumme {v.sha ?? MISSING}</p></div>)}
+            <p className="ia-note">Raster-Cover (Frame bei 1 s): {A(p.preview) ? <img src={A(p.preview)!} alt={"Rasterkachel " + p.title} style={{ width: 90, aspectRatio: "3/4", objectFit: "cover", borderRadius: 8, verticalAlign: "top" }} loading="lazy" /> : MISSING}</p>
+            <p className="ia-note">Slot-Vorschlag: {p.proposed_slot ? fmtPlanned(p.proposed_slot.date, p.proposed_slot.time) : "offen"} · {p.length_s ? fmtSec(p.length_s) : MISSING}</p>
+            <details><summary>Caption{p.caption_sha ? " · " + p.caption_sha : ""}</summary><pre style={{ whiteSpace: "pre-wrap" }}>{p.caption ?? "fehlt"}</pre></details>
+            <p className="ia-note">Antwort: {d.answers?.[i]}</p></div>)}</div>
+          {(d.hoerproben ?? []).length > 0 && <><h3 className="ia-label" style={{ marginTop: 10 }}>Hörprobe (Ticken über Musik; Ton bisher nur gemessen, nie bewertet)</h3>{(d.hoerproben as S[]).map((h) => <figure key={h.file} style={{ margin: "4px 0" }}><figcaption className="ia-note">{h.label}</figcaption><audio controls preload="none" src={A(h.file)!} style={{ width: "100%", maxWidth: 420 }} /></figure>)}</>}
+          <p className="ia-note">Eine Freigabe im Chat ist ein separater Schritt. Nichts davon ist in der Live-Queue.</p></section>; })()}
+        {(s.pending ?? []).length > 0 && <><h2 className="ia-label" style={{ marginTop: 14 }}>Zur Prüfung · {s.pending.length}</h2><ul className="ia-list">{(s.pending as S[]).filter((p) => !(s.decision?.items ?? []).includes(p.id)).map((p) => <li key={p.id} className="ia-card ia-glass">
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             {A(p.preview) && <img src={A(p.preview)!} alt={`Vorschaubild ${p.title}`} style={{ width: 120, aspectRatio: "9/16", objectFit: "cover", borderRadius: 12 }} loading="lazy" />}
             <div style={{ flex: 1, minWidth: 220 }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge> <Badge>{p.kind}</Badge>
@@ -192,11 +206,12 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
         <h1>Tests</h1><p className="ia-lede">Eine Hauptvariable pro Test, über vergleichbare Aufgaben und beide Uhrzeiten verteilt. Eine einzelne starke oder schwache Veröffentlichung ändert die Wochenplanung nicht. Gemessen wird nach 48 Stunden und 7 Tagen; fehlende Werte stehen als «nicht erhoben».</p>
         {(fb.tests ?? []).length === 0 && <p className="ia-card ia-glass ia-sub">Kein Test definiert.</p>}
         {(fb.tests as S[] ?? []).map((t) => <div key={t.id} className="ia-card ia-glass" style={{ marginTop: 10 }}>
-          <h2>{t.title} <Badge tone={t.status === "im Slot-Plan" ? "info" : "warn"}>{t.status}</Badge></h2>
+          <h2>{t.title} <Badge tone={t.status === "im Slot-Plan" ? "info" : "warn"}>{t.status}</Badge>{t.explorativ && <> <Badge tone="warn">explorativ</Badge></>}</h2>
           <p className="ia-sub">{t.question}</p>
-          <dl className="ia-dl"><dt>Was ändern wir?</dt><dd>{t.changed}</dd><dt>Was ist passiert?</dt><dd>{t.happened}</dd><dt>Was testen wir als Nächstes?</dt><dd>{t.next}</dd>
+          {t.hinweis && <p className="ia-note">{t.hinweis}</p>}
+          <dl className="ia-dl"><dt>Was wollten wir wissen?</dt><dd>{t.wollten_wir_wissen ?? t.question}</dd><dt>Was zeigen die Daten?</dt><dd>{t.daten ?? t.happened}</dd><dt>Was ändern wir als Nächstes?</dt><dd>{t.naechstes ?? t.next}{t.decided_by ? <span className="ia-note"> · Entscheid nach Regeln: {t.decided_by}</span> : null}</dd><dt>Was ändern wir im Test?</dt><dd>{t.changed}</dd>
             <dt>Gleich bleibt</dt><dd>{t.constant}</dd><dt>Messgrössen</dt><dd>{(t.metrics ?? []).join(" · ")}</dd><dt>Mindestens</dt><dd>{t.min_per_arm} Beiträge je Variante, bevor wir etwas ableiten (sonst «kleine Stichprobe»)</dd></dl>
-          <ul className="ia-stack">{(t.variants as S[]).map((v, i) => <li key={i} className="ia-item"><b>{v.arm}</b> · {v.date ? fmtPlanned(v.date, v.time) : "Termin offen"} · {v.reel_id ?? v.content ?? "Inhalt fehlt"} {v.planned ? <Badge tone="info">im Plan</Badge> : <Badge tone="warn">nicht im Plan</Badge>}</li>)}</ul></div>)}
+          <ul className="ia-stack">{(t.variants as S[]).map((v, i) => <li key={i} className="ia-item"><b>{v.arm}</b> · {v.date ? fmtPlanned(v.date, v.time) : "Termin offen"} · {v.reel_id ?? v.content ?? "Inhalt fehlt"}{v.reel_id && v.content ? " (" + v.content + ")" : ""}{v.measure ? " · Messung " + v.measure.join(" und ") : ""} {v.planned ? <Badge tone="info">im Plan</Badge> : <Badge tone="warn">nicht im Plan</Badge>}</li>)}</ul></div>)}
         <p className="ia-note">Messfelder je Beitrag (in den Reel-Details): Zielgruppe, Thema, Hook, Länge, Sprecherformat, Audioformat, CTA, Slot, Messzeitpunkte. Profilbesuche, Mathe-Check-Starts und Kursanfragen sind noch nicht angebunden und stehen deshalb als «nicht erhoben» da.</p>
       </section>}
 
