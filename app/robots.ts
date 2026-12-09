@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
   // Pages that must not be indexed carry a noindex meta tag instead.
   return {
     rules: [{ userAgent: "*", allow: "/", disallow: ["/api/"] }],
-    sitemap: `${siteConfig.domain}/sitemap.xml`,
+    sitemap: `${siteConfig.domain}/sitemap-basic.xml`,
   };
 }
