@@ -49,6 +49,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
           />
         }
       >
+        <Block title="Dates 2027">
+          <p>
+            Written exam: <strong>{zap.examDate}</strong>. Registration with the Canton: <strong>{zap.registration}</strong> (binding).{" "}
+            <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>All dates and how the exam works</Link>
+          </p>
+        </Block>
+
         <Block title="Which exam is coming up?">
           <Cards
             items={[
@@ -56,10 +63,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
               { title: "Kurzgymnasium", text: "From 2nd or 3rd year of secondary school (Sek, track A or B). Mathematics with an approved calculator.", href: `${path}/kurzgymnasium`, cta: "Preparing for the Kurzgymnasium" },
             ]}
           />
-          <p>
-            The next written exam is on <strong>{zap.examDate}</strong>, and registration with the Canton runs from {zap.registration}.{" "}
-            <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>All dates and how the exam works</Link>
-          </p>
         </Block>
 
         <Block title="What does Academigo offer?">
@@ -122,6 +125,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         />
       }
     >
+      <Block title="Termine 2027">
+        <p>
+          Schriftliche Prüfung: <strong>{zap.examDate}</strong>. Anmeldung beim Kanton: <strong>{zap.registration}</strong> (verbindlich).{" "}
+          <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>Alle Termine und der Ablauf</Link>
+        </p>
+      </Block>
+
       <Block title="Welche Prüfung steht an?">
         <Cards
           items={[
@@ -129,10 +139,6 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
             { title: "Kurzgymnasium", text: "Aus der 2. oder 3. Sekundarklasse (Abteilung A oder B). Mathematik mit zugelassenem Taschenrechner.", href: `${path}/kurzgymnasium`, cta: "Zur Vorbereitung Kurzgymnasium" },
           ]}
         />
-        <p>
-          Die nächste schriftliche Prüfung ist am <strong>{zap.examDate}</strong>, die Anmeldung beim Kanton läuft vom {zap.registration}.{" "}
-          <Link href={`${l}/ratgeber/gymipruefung-zuerich-termine`}>Alle Termine und der Ablauf</Link>
-        </p>
       </Block>
 
       <Block title="Was bietet Academigo an?">
