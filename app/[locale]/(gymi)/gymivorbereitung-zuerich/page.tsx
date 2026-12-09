@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({
     locale,
     path: `/${locale}/${slug}`,
-    title: locale === "en" ? "Gymnasium exam preparation Zurich: free maths check" : "Gymivorbereitung Zürich: kostenloser Mathe-Check",
+    title: locale === "en" ? "Gymnasium exam preparation in Zurich for the long and short Gymnasium" : "Gymivorbereitung Zürich fürs Lang- und Kurzgymnasium",
     description:
       locale === "en"
         ? "Preparation for the Zurich Gymnasium entrance exam (ZAP): free maths check without an account, 10 tasks each for the Langgymnasium or the Kurzgymnasium (in German), plus 1:1 private tutoring."
