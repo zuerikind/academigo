@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   return locale === "en"
-    ? pageMetadata({ locale, path: `/en/gymi-mathe-check`, title: "Gymnasium maths check: how it works and what it covers", description: "How the maths check for the Zurich Gymnasium entrance exam works: topics, guide time and calculator rule for the Langgymnasium and the Kurzgymnasium, and what the result tells you. The check itself is in German." })
-    : pageMetadata({ locale, path: `/de/gymi-mathe-check`, title: "Gymi-Mathe-Check: Ablauf und Themen beider Stufen", description: "So läuft der Mathe-Check zur Gymiprüfung Zürich ab: Themen, Richtzeit und Taschenrechnerregel fürs Lang- und Kurzgymnasium und was das Ergebnis aussagt." });
+    ? pageMetadata({ locale, path: `/en/gymi-mathe-check`, title: "Free Gymnasium maths check Zurich: 10 tasks", description: "Free maths check for the Zurich Gymnasium entrance exam, no account: 10 tasks each for the Langgymnasium or the Kurzgymnasium, instant marking with worked solutions. The check itself is in German." })
+    : pageMetadata({ locale, path: `/de/gymi-mathe-check`, title: "Gymi-Mathe-Check Zürich: kostenlos, 10 Aufgaben", description: "Kostenloser Mathe-Check zur Gymiprüfung Zürich, ohne Anmeldung: je 10 Aufgaben fürs Lang- oder Kurzgymnasium, direkte Auswertung nach Themen mit Lösungswegen." });
 }
 
 const covered = (level: Level, locale: Locale) => [...new Set(tasks[level].map((t) => (locale === "en" ? topicLabelsEn[t.topic] : topics[t.topic].label)))].join(", ");
@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
         crumbs={[{ name: "Gymnasium maths check", path }]}
         eyebrow="Free, no account"
         title="Gymnasium maths check"
-        lead={<p>A short maths check for everyone preparing for the Gymnasium entrance exam in the Canton of Zurich. Choose your exam. The check itself is in German.</p>}
+        lead={<p>Free and without an account: {tasks.langgymnasium.length} tasks each for the Langgymnasium or the Kurzgymnasium, instant marking by topic and a worked solution for every task. Choose your exam. The check itself is in German.</p>}
         actions={
           <Actions
             items={[
@@ -78,7 +78,7 @@ export default async function Page({ params }: Props) {
       crumbs={[{ name: "Gymi-Mathe-Check", path }]}
       eyebrow="Kostenlos, ohne Konto"
       title="Gymi-Mathe-Check"
-      lead={<p>Eine kurze Standortbestimmung in Mathematik für alle, die sich auf die Gymiprüfung im Kanton Zürich vorbereiten. Wähle deine Prüfung.</p>}
+      lead={<p>Kostenlos und ohne Anmeldung: je {tasks.langgymnasium.length} Aufgaben fürs Lang- oder Kurzgymnasium, direkte Auswertung nach Themen und ein Lösungsweg zu jeder Aufgabe. Wähle deine Prüfung.</p>}
       actions={
         <Actions
           items={[

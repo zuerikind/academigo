@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Actions, Block, Cards, OfficialRegistrationNote, PageShell, Sources, Table } from "@/components/gymi/blocks";
 import { TutorCard } from "@/components/gymi/TutorCard";
-import { zapFor, zapSources } from "@/config/gymi";
+import { mathCheckEntry, zapFor, zapSources } from "@/config/gymi";
 import { isLocale } from "@/lib/i18n/config";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,11 +14,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({
     locale,
     path: `/${locale}/${slug}`,
-    title: locale === "en" ? "Gymnasium exam preparation in Zurich: long and short Gymnasium" : "Gymivorbereitung Zürich: Lang- und Kurzgymnasium",
+    title: locale === "en" ? "Gymnasium exam preparation Zurich: free maths check" : "Gymivorbereitung Zürich: kostenloser Mathe-Check",
     description:
       locale === "en"
-        ? "Preparation for the ZAP in the Canton of Zurich: free maths check, 1:1 private tutoring online or in Zurich, and the current status of the preparation course."
-        : "Gymivorbereitung für die ZAP im Kanton Zürich: kostenloser Mathe-Check, 1:1-Privatunterricht online oder in Zürich und Stand zum Vorbereitungskurs.",
+        ? "Preparation for the Zurich Gymnasium entrance exam (ZAP): free maths check without an account, 10 tasks each for the Langgymnasium or the Kurzgymnasium (in German), plus 1:1 private tutoring."
+        : "Gymivorbereitung für die Gymiprüfung Zürich (ZAP): kostenloser Mathe-Check ohne Anmeldung, je 10 Aufgaben fürs Lang- oder Kurzgymnasium, dazu 1:1-Privatunterricht.",
   });
 }
 
@@ -28,6 +28,8 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const zap = zapFor(locale);
   const path = `/${locale}/${slug}`;
   const l = `/${locale}`;
+  const lang = mathCheckEntry("langgymnasium", locale);
+  const kurz = mathCheckEntry("kurzgymnasium", locale);
 
   if (locale === "en") {
     return (
@@ -36,13 +38,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         crumbs={[{ name: "Gymnasium preparation Zurich", path }]}
         eyebrow="Central entrance exam (ZAP)"
         title="Gymnasium exam preparation in Zurich"
-        lead={<p>For children and teenagers taking the entrance exam for the Langgymnasium or the Kurzgymnasium in the Canton of Zurich, and for the parents who support them.</p>}
+        lead={<p>For children and teenagers taking the entrance exam for the Langgymnasium or the Kurzgymnasium in the Canton of Zurich, and for their parents. Start the free maths check right away: no account, 10 tasks, instant marking with worked solutions. The check is in German.</p>}
         actions={
           <Actions
             items={[
-              { label: "Free maths check: choose your level", href: `${l}/gymi-mathe-check`, primary: true },
+              { label: "Free maths check: Langgymnasium (in German)", href: lang.href, primary: true, external: lang.external },
+              { label: "Free maths check: Kurzgymnasium (in German)", href: kurz.href, primary: true, external: kurz.external },
               { label: "Request private tutoring", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
-              { label: "Register interest in the course", href: `${l}/gymi-vorbereitungskurs-zuerich` },
             ]}
           />
         }
@@ -109,13 +111,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       crumbs={[{ name: "Gymivorbereitung Zürich", path }]}
       eyebrow="Zentrale Aufnahmeprüfung (ZAP)"
       title="Gymivorbereitung in Zürich"
-      lead={<p>Für Kinder und Jugendliche, die im Kanton Zürich die Aufnahmeprüfung ans Langgymnasium oder ans Kurzgymnasium ablegen, und für Eltern, die sie dabei begleiten.</p>}
+      lead={<p>Für Kinder und Jugendliche, die im Kanton Zürich die Aufnahmeprüfung ans Langgymnasium oder ans Kurzgymnasium ablegen, und für ihre Eltern. Starte gleich den kostenlosen Mathe-Check: ohne Anmeldung, 10 Aufgaben, direkte Auswertung mit Lösungswegen.</p>}
       actions={
         <Actions
           items={[
-            { label: "Kostenloser Mathe-Check: Stufe wählen", href: `${l}/gymi-mathe-check`, primary: true },
+            { label: "Kostenloser Mathe-Check Langgymnasium", href: lang.href, primary: true, external: lang.external },
+            { label: "Kostenloser Mathe-Check Kurzgymnasium", href: kurz.href, primary: true, external: kurz.external },
             { label: "Privatunterricht anfragen", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
-            { label: "Kursinteresse anmelden", href: `${l}/gymi-vorbereitungskurs-zuerich` },
           ]}
         />
       }
