@@ -153,10 +153,10 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="info">Freigegeben und eingeplant</Badge><p className="ia-sub"><b>{n("eingeplant")}</b> Slots</p></li>
             <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="ok">Von Instagram bestätigt</Badge><p className="ia-sub"><b>{n("bestaetigt")}</b> mit Permalink</p></li>
             {(n("fehler") + n("unklar")) > 0 && <li className="ia-card ia-glass" style={{ flex: "1 1 130px" }}><Badge tone="bad">Fehler oder unklar</Badge><p className="ia-sub"><b>{n("fehler") + n("unklar")}</b> Slot, siehe Betrieb</p></li>}</ul>; })()}
-        {s.decision && (() => { const d = s.decision as S, its = (d.items as string[]).map((id) => (s.pending as S[] ?? []).find((x) => x.id === id)).filter(Boolean) as S[]; return <section className="ia-card ia-glass" aria-label="Entscheidung" style={{ marginTop: 14 }}>
-          <h2 className="ia-label">Entscheidung · Hook-Vergleich Tank</h2>
+        {((s.decisions ?? (s.decision ? [s.decision] : [])) as S[]).map((d) => { const its = (d.items as string[]).map((id) => (s.pending as S[] ?? []).find((x) => x.id === id)).filter(Boolean) as S[]; return <section key={d.id} className="ia-card ia-glass" aria-label="Entscheidung" style={{ marginTop: 14 }}>
+          <h2 className="ia-label">Entscheidung · {d.title ?? "Hook-Vergleich Tank"}</h2>
           <p className="ia-sub"><b>{d.question}</b></p>
-          <p className="ia-note">Gleiche Aufgabe, Lösung, Länge und Ton; nur die erste Szene unterscheidet sich. {d.test} Datenstand des letzten erfolgreichen Syncs: <b>{fmtZurich(s.generated_at)}</b> ({ago(s.generated_at)}).</p>
+          <p className="ia-note">{d.intro ?? "Gleiche Aufgabe, Lösung, Länge und Ton; nur die erste Szene unterscheidet sich."} {d.test} Datenstand des letzten erfolgreichen Syncs: <b>{fmtZurich(s.generated_at)}</b> ({ago(s.generated_at)}).</p>
           {A(d.side_by_side?.file) && <figure style={{ margin: "8px 0" }}><figcaption className="ia-note">{d.side_by_side.label}</figcaption><video controls muted playsInline preload="metadata" src={A(d.side_by_side.file)!} style={{ width: "100%", maxWidth: 420, borderRadius: 10 }} /></figure>}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{its.map((p, i) => <div key={p.id} style={{ flex: "1 1 150px", minWidth: 0 }}>
             <p className="ia-note" style={{ margin: "0 0 4px" }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge></p>
@@ -166,8 +166,8 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <details><summary>Caption{p.caption_sha ? " · " + p.caption_sha : ""}</summary><pre style={{ whiteSpace: "pre-wrap" }}>{p.caption ?? "fehlt"}</pre></details>
             <p className="ia-note">Antwort: {d.answers?.[i]}</p></div>)}</div>
           {(d.hoerproben ?? []).length > 0 && <><h3 className="ia-label" style={{ marginTop: 10 }}>Hörprobe (Ticken über Musik; Ton bisher nur gemessen, nie bewertet)</h3>{(d.hoerproben as S[]).map((h) => <figure key={h.file} style={{ margin: "4px 0" }}><figcaption className="ia-note">{h.label}</figcaption><audio controls preload="none" src={A(h.file)!} style={{ width: "100%", maxWidth: 420 }} /></figure>)}</>}
-          <p className="ia-note">Eine Freigabe im Chat ist ein separater Schritt. Nichts davon ist in der Live-Queue.</p></section>; })()}
-        {(s.pending ?? []).length > 0 && <><h2 className="ia-label" style={{ marginTop: 14 }}>Zur Prüfung · {s.pending.length}</h2><ul className="ia-list">{(s.pending as S[]).filter((p) => !(s.decision?.items ?? []).includes(p.id)).map((p) => <li key={p.id} className="ia-card ia-glass">
+          <p className="ia-note">Eine Freigabe im Chat ist ein separater Schritt. Nichts davon ist in der Live-Queue.</p></section>; })}
+        {(s.pending ?? []).length > 0 && <><h2 className="ia-label" style={{ marginTop: 14 }}>Zur Prüfung · {s.pending.length}</h2><ul className="ia-list">{(s.pending as S[]).filter((p) => !((s.decisions ?? []) as S[]).some((d) => (d.items as string[]).includes(p.id))).map((p) => <li key={p.id} className="ia-card ia-glass">
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             {A(p.preview) && <img src={A(p.preview)!} alt={`Vorschaubild ${p.title}`} style={{ width: 120, aspectRatio: "9/16", objectFit: "cover", borderRadius: 12 }} loading="lazy" />}
             <div style={{ flex: 1, minWidth: 220 }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge> <Badge>{p.kind}</Badge>
