@@ -162,6 +162,8 @@ export function Dashboard({ loaded, preview }: { loaded: Loaded<S>; preview: boo
             <p className="ia-note" style={{ margin: "0 0 4px" }}><b>{p.title}</b> <Badge tone="warn">ENTWURF</Badge></p>
             {(p.versions as S[] ?? []).map((v) => <div key={v.key}>{A(v.file) ? <video controls playsInline preload="none" poster={A(p.preview) ?? undefined} src={A(v.file)!} style={{ width: "100%", borderRadius: 10 }} /> : <p className="ia-note">Datei fehlt.</p>}<p className="ia-note">Prüfsumme {v.sha ?? MISSING}</p></div>)}
             <p className="ia-note">Raster-Cover (Frame bei 1 s): {A(p.preview) ? <img src={A(p.preview)!} alt={"Rasterkachel " + p.title} style={{ width: 90, aspectRatio: "3/4", objectFit: "cover", borderRadius: 8, verticalAlign: "top" }} loading="lazy" /> : MISSING}</p>
+            {p.difficulty && <p className="ia-note">Schwierigkeit: {p.difficulty} · Format: {p.format} · Status: {p.status} · Nächste Entscheidung: {p.next_decision}</p>}
+            <p className="ia-note">Ton im Video: {p.audio}</p>
             <p className="ia-note">Slot-Vorschlag: {p.proposed_slot ? fmtPlanned(p.proposed_slot.date, p.proposed_slot.time) : "offen"} · {p.length_s ? fmtSec(p.length_s) : MISSING}</p>
             <details><summary>Caption{p.caption_sha ? " · " + p.caption_sha : ""}</summary><pre style={{ whiteSpace: "pre-wrap" }}>{p.caption ?? "fehlt"}</pre></details>
             <p className="ia-note">Antwort: {d.answers?.[i]}</p></div>)}</div>
