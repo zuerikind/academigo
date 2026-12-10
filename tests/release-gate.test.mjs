@@ -53,20 +53,21 @@ test("alle Simulationsszenarien ergeben den erwarteten PR-Status; Live-Check lä
 
 // ---- Token-Sicherheit: Struktur des Workflows (Textprüfung, kein YAML-Parser nötig)
 const wf = readFileSync(new URL("../.github/workflows/release-gate.yml", import.meta.url), "utf8").replace(/\r/g, "");
+const st = readFileSync(new URL("../.github/workflows/release-selftest.yml", import.meta.url), "utf8").replace(/\r/g, "");
 const jobBlock = (name) => { const a = wf.indexOf(`\n  ${name}:\n`); const rest = wf.slice(a + 1); const m = rest.slice(1).search(/\n  \w[\w-]*:\n/); return m < 0 ? rest : rest.slice(0, m + 1); };
 test("Workflow nutzt keine Secrets; selftest hat keine Status-Rechte", () => {
-  assert.ok(!/secrets\./.test(wf), "kein Token im Workflow nötig");
-  assert.ok(!/statuses: write/.test(jobBlock("selftest")), "selftest darf keine Status schreiben");
+  assert.ok(!/secrets\./.test(wf) && !/secrets\./.test(st), "kein Token im Workflow nötig");
+  assert.ok(!/statuses: write/.test(st), "selftest darf keine Status schreiben");
   assert.ok(/statuses: write/.test(jobBlock("evaluate")));
 });
 test("evaluate läuft nie auf pull_request, lädt main und prüft keinen PR-Code aus", () => {
   const e = jobBlock("evaluate");
-  assert.match(e, /if: github\.event_name != 'pull_request'/);
+  assert.ok(!/^\s+pull_request(_target)?:/m.test(wf), "release-gate hat kein pull_request(_target)-Ereignis");
+  assert.match(wf, /workflow_run:/);
   assert.match(e, /ref: main/); assert.match(e, /persist-credentials: false/);
   assert.ok(!/github\.sha|head_ref|pull_request\.head|head\.sha|head\.ref/.test(e), "kein PR-Head im evaluate-Job");
-  assert.match(wf, /pull_request_target:/);
 });
-test("selftest läuft nur auf pull_request", () => assert.match(jobBlock("selftest"), /if: github\.event_name == 'pull_request'/));
+test("selftest läuft nur auf pull_request und hat nur Leserechte", () => { assert.match(st, /on:\n  pull_request:/); assert.match(st, /permissions:\n  contents: read/); });
 
 // ---- Zwei grüne PRs auf derselben main-Basis (Modell der GitHub-Regel: Pflichtstatus + "Branch muss aktuell sein")
 import { sweep } from "../scripts/release-sweep.mjs";
