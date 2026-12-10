@@ -1,0 +1,8 @@
+{
+  "_comment": "Simulation des Fehlerfalls vom 2026-12-10: 89e4711 ist auf main, Vercel meldet Error, die Hauptdomain liefert noch 249e49d.",
+  "mainSha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+  "deployments": [
+    { "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2", "state": "error", "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/z2hmd2pk4" },
+    { "sha": "249e49d0000000000000000000000000000000a1", "state": "success", "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/5k37fg4lt" }
+  ]
+}
