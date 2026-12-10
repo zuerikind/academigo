@@ -52,6 +52,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const md = ["| Szenario | PR-Status | Live-Check gelaufen | Text |", "|---|---|---|---|", ...rows.map((r) => { const ok = r.state === r.expect; if (!ok) bad++; return `| ${r.name} | ${r.state}${ok ? "" : ` (ERWARTET ${r.expect})`} | ${r.checkRan ? "ja" : "nein"} | ${r.description} |`; })].join("\n");
     console.log(md); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Simulation Release-Gate\n\n" + md + "\n"); process.exit(bad ? 1 : 0);
   }
+  if (process.env.GITHUB_EVENT_NAME === "pull_request") throw new Error("release-sweep darf nicht auf pull_request laufen (kein Token für PR-Code)");
   const prNumber = Number(process.env.PR_NUMBER || 0), res = await sweep(realIo(process.env), { host: process.env.DOMAIN || "www.academigo.xyz", eventSha: process.env.EVENT_SHA || null });
   const lines = res.results.map((r) => `PR #${r.pr}: ${r.state} - ${r.description}`); lines.unshift(`main ${short(res.mainSha)}: Gate ${res.deploy.ok ? "frei" : "gesperrt"}; Domain: ${res.live ? res.live.reason : "nicht geprüft"}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Release-Gate\n\n" + lines.map((l) => "- " + l).join("\n") + `\n- Status prüfen: Vercel > academigo > Deployments (Production); Release-Liste C:\\Academigo\\RELEASES.md\n`);
