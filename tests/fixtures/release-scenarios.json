@@ -1,0 +1,159 @@
+{
+ "scenarios": [
+  {
+   "name": "1 Build fehlgeschlagen (2026-12-10): Vercel Error, Domain liefert alten Stand",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "error",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    },
+    {
+     "sha": "249e49d0000000000000000000000000000000a1",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/249e49d"
+    }
+   ],
+   "proof": {
+    "id": "dpl_249e49d",
+    "sha": "249e49d0000000000000000000000000000000a1",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "expect": "failure"
+  },
+  {
+   "name": "2 Richtiger Build bereit (Vercel success), Domain liefert noch alten Commit",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    },
+    {
+     "sha": "249e49d0000000000000000000000000000000a1",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/249e49d"
+    }
+   ],
+   "proof": {
+    "id": "dpl_249e49d",
+    "sha": "249e49d0000000000000000000000000000000a1",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "expect": "pending"
+  },
+  {
+   "name": "3 Erwarteter Commit live, Live-Check grün",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proof": {
+    "id": "dpl_89e4711",
+    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "expect": "success"
+  },
+  {
+   "name": "4 Erwarteter Commit live, Live-Check rot",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proof": {
+    "id": "dpl_89e4711",
+    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "check": {
+    "ok": false,
+    "summary": "8/9 OK"
+   },
+   "expect": "failure"
+  },
+  {
+   "name": "5 Nachweis nicht möglich (Token fehlt)",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proofError": "VERCEL_TOKEN fehlt",
+   "expect": "failure"
+  },
+  {
+   "name": "6 Neuer Merge: main bewegt sich auf M2, M2 noch ohne Deployment (altes Gate gilt nicht)",
+   "main": "5555555000000000000000000000000000000000",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proof": {
+    "id": "dpl_89e4711",
+    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "expect": "pending"
+  },
+  {
+   "name": "7 Verspätetes Success-Ereignis für älteren Commit M, main ist M2",
+   "main": "5555555000000000000000000000000000000000",
+   "eventSha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proof": {
+    "id": "dpl_89e4711",
+    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "expect": "pending"
+  },
+  {
+   "name": "8 PR liegt hinter main",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
+    }
+   ],
+   "proof": {
+    "id": "dpl_89e4711",
+    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+    "readyState": "READY",
+    "target": "production"
+   },
+   "behindBy": 2,
+   "expect": "failure"
+  }
+ ]
+}

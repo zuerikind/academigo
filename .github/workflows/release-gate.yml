@@ -1,42 +1,55 @@
-﻿# Ãœbergabe zwischen SEO- und Instagram-Sitzung lÃ¤uft Ã¼ber Pull Requests.
-# 1) up-to-date: der PR enthÃ¤lt den aktuellen main (sonst wurde gegen eine alte Basis geprÃ¼ft).
-# 2) main-live: das neueste main-Commit ist in Production wirklich Ready (Vercel success), danach Live-Abnahme mit scripts/release-check.mjs.
-# Rot = gesperrt. Als "Required status checks" fÃ¼r main eintragen (Betrieb erst nach Abnahme, nicht Teil dieses PR).
+# Übergabe zwischen SEO- und Instagram-Sitzung läuft über Pull Requests.
+# Jeder Lauf bewertet ALLE offenen PRs gegen den main, der zur Laufzeit gelesen wird, und schreibt den Status "release/ready" auf den PR-Head:
+#   success = main ist in Production success, www.academigo.xyz ist laut Vercel diesem Commit zugeordnet, scripts/release-check.mjs ist grün, PR enthält main.
+#   pending = Build läuft / Domain liefert noch den alten Commit / main hat sich gerade bewegt.  failure = Build fehlgeschlagen, Nachweis fehlt, Live-Check rot, PR hinter main.
+# Ein Ereignis für einen älteren Commit ändert nichts: bewertet wird immer der aktuelle main. Vor jeder Bewertung wird ein altes "success" auf "pending" gesetzt.
+# Als Required status check für main: "release/ready" (Betrieb erst nach Abnahme, nicht Teil dieses PR).
+# Hinweis: push/deployment_status/schedule-Läufe nutzen die Workflow-Datei auf main, wirken also erst nach dem Merge dieses PR.
 name: release-gate
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   deployment_status:
+  schedule:
+    - cron: "*/20 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
   deployments: read
+  statuses: write
+  pull-requests: read
+concurrency:
+  group: release-gate
+  cancel-in-progress: false
 jobs:
-  up-to-date:
+  selftest:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - name: PR enthÃ¤lt aktuellen main
-        run: |
-          git fetch origin main
-          if ! git merge-base --is-ancestor origin/main HEAD; then
-            echo "::error::Branch enthÃ¤lt origin/main ($(git rev-parse --short origin/main)) nicht. Auf main rebasen und Tests neu laufen lassen."
-            exit 1
-          fi
-  main-live:
-    # deployment_status: nur Production, damit Preview-Deployments keinen Lauf auslÃ¶sen
-    if: github.event_name != 'deployment_status' || github.event.deployment.environment == 'Production'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Gate - ist main in Production success?
-        env: { GITHUB_TOKEN: "${{ github.token }}" }
-        run: node scripts/release-gate.mjs
-      - name: Live-Abnahme (nur wenn das Gate frei ist)
-        run: node scripts/release-check.mjs
+      - run: node --test tests/release-gate.test.mjs
+      - name: Simulation (Build fehlgeschlagen / Domain noch alt / live + Live-Check grün / Merge-Wechsel)
+        run: node scripts/release-sweep.mjs --simulate
+  evaluate:
+    # Production-Ereignisse nur, wenn Vercel fertig meldet (nicht pending)
+    if: github.event_name != 'deployment_status' || (github.event.deployment.environment == 'Production' && github.event.deployment_status.state != 'pending' && github.event.deployment_status.state != 'in_progress' && github.event.deployment_status.state != 'queued')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Bewerten (Gate, Domain-Nachweis über Vercel, Live-Check, Status auf PRs)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          EVENT_SHA: ${{ github.event.deployment.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/release-sweep.mjs
