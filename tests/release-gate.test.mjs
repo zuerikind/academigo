@@ -74,7 +74,7 @@ import { sweep } from "../scripts/release-sweep.mjs";
 test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der Hauptdomain bestätigt ist", async () => {
   const M0 = "a0".repeat(20), M1 = "b1".repeat(20), st = {};
   const w = { main: M0, deployments: [dep(M0, "success")], proofSha: M0, prs: [{ number: 1, head: "hA" }, { number: 2, head: "hB" }], behind: { hA: 0, hB: 0 }, checks: 0 };
-  const io = { main: async () => w.main, deployments: async () => w.deployments, openPrs: async () => w.prs, behindBy: async (h) => w.behind[h] ?? 0, setStatus: async (h, s) => (st[h] = s),
+  const io = { main: async () => w.main, deployments: async () => w.deployments, openPrs: async () => w.prs, headOf: async (n) => w.prs.find((p) => p.number === n).head, behindBy: async (h) => w.behind[h] ?? 0, setStatus: async (h, s) => (st[h] = s),
     served: async () => ({ commit: w.proofSha }), runCheck: async () => (w.checks++, { ok: true, summary: "9/9 OK" }) };
   // GitHub-Regel: Pflichtstatus success auf dem PR-Head; strict = Branch enthält aktuellen main
   const canMerge = (h, strict) => st[h] === "success" && (!strict || (w.behind[h] ?? 0) === 0);
@@ -96,7 +96,19 @@ test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der
 });
 test("zwei PRs, Build von A schlägt fehl: B bleibt gesperrt", async () => {
   const M1 = "b1".repeat(20), st = {};
-  await sweep({ main: async () => M1, deployments: async () => [dep(M1, "error"), dep(OLD, "success")], openPrs: async () => [{ number: 2, head: "hB2" }], behindBy: async () => 0, setStatus: async (h, s) => (st[h] = s),
+  await sweep({ main: async () => M1, deployments: async () => [dep(M1, "error"), dep(OLD, "success")], openPrs: async () => [{ number: 2, head: "hB2" }], headOf: async () => "hB2", behindBy: async () => 0, setStatus: async (h, s) => (st[h] = s),
     served: async () => ({ commit: OLD }), runCheck: async () => ({ ok: true, summary: "" }) }, { log: () => {} });
   assert.equal(st.hB2, "failure");
+});
+
+test("Kopf oder main ändert sich während des Laufs: kein Status für den alten Stand", async () => {
+  const M0 = "a0".repeat(20), M1 = "b1".repeat(20), writes = [], logs = [];
+  const base = { main: async () => M0, deployments: async () => [dep(M0, "success")], openPrs: async () => [{ number: 7, head: "old" }], behindBy: async () => 0, served: async () => ({ commit: M0 }), runCheck: async () => ({ ok: true, summary: "9/9 OK" }), setStatus: async (h, s) => writes.push(h + ":" + s) };
+  await sweep({ ...base, headOf: async () => "new" }, { log: (l) => logs.push(l) });
+  assert.deepEqual(writes, ["old:pending"]); assert.match(logs.join(), /Head old.*-> new|kein Status für den alten Head/);
+  writes.length = 0; let calls = 0;
+  await sweep({ ...base, main: async () => (++calls === 1 ? M0 : M1), headOf: async () => "old" }, { log: () => {} });
+  assert.deepEqual(writes, ["old:pending"], "main bewegt sich: Status bleibt pending");
+  writes.length = 0; await sweep({ ...base, headOf: async () => "old" }, { log: () => {} });
+  assert.deepEqual(writes, ["old:pending", "old:success"]);
 });

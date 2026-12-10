@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { decide, decideLive, evaluatePr, short, versionProof, deploymentsFromGitHub } from "./release-gate.mjs";
 
 export const CONTEXT = "release/ready";
-// io: { main(), deployments(), served(), runCheck(), openPrs(), behindBy(headSha), setStatus(sha,state,description) }
+// io: { main(), deployments(), served(), runCheck(), openPrs(), headOf(prNumber), behindBy(headSha), setStatus(sha,state,description) }
 export async function sweep(io, { host = "www.academigo.xyz", eventSha = null, log = console.log } = {}) {
   const mainSha = await io.main(), prs = await io.openPrs();
   if (eventSha && eventSha !== mainSha) log(`Ereignis für älteren Commit ${short(eventSha)} ignoriert; bewertet wird main ${short(mainSha)}.`);
@@ -20,7 +20,13 @@ export async function sweep(io, { host = "www.academigo.xyz", eventSha = null, l
     if (live.ok) check = await io.runCheck();                                                    // release-check only for the proven commit
   }
   const results = [];
-  for (const p of prs) { const r = evaluatePr({ mainSha, deploy, live, check, behindBy: await io.behindBy(p.head) }); await io.setStatus(p.head, r.state, r.description); results.push({ pr: p.number, ...r }); log(`PR #${p.number}: ${r.state} - ${r.description}`); }
+  const mainNow = await io.main();                                                               // main or a PR head may have moved while the check ran: never write a result for a stale state
+  for (const p of prs) {
+    const headNow = await io.headOf(p.number);
+    if (headNow !== p.head) { log(`PR #${p.number}: Head ${short(p.head)} -> ${short(headNow)} während des Laufs; kein Status für den alten Head (der neue Head wird eigens bewertet).`); continue; }
+    if (mainNow !== mainSha) { log(`PR #${p.number}: main ${short(mainSha)} -> ${short(mainNow)} während des Laufs; Status bleibt pending, der nächste Lauf bewertet neu.`); continue; }
+    const r = evaluatePr({ mainSha, deploy, live, check, behindBy: await io.behindBy(p.head) }); await io.setStatus(p.head, r.state, r.description); results.push({ pr: p.number, ...r }); log(`PR #${p.number}: ${r.state} - ${r.description}`);
+  }
   return { mainSha, deploy, live, check, results };
 }
 
@@ -30,6 +36,7 @@ function realIo(env) {
   return { main: async () => (await g("/commits/main")).sha, deployments: () => deploymentsFromGitHub(g), served: () => versionProof(`https://${env.DOMAIN || "www.academigo.xyz"}/api/version`),
     runCheck: async () => { const p = spawnSync(process.execPath, ["scripts/release-check.mjs", `https://${env.DOMAIN || "www.academigo.xyz"}`], { encoding: "utf8" }); const l = p.stdout.split("\n").filter((x) => /^(OK|FEHLER)/.test(x)), ok = l.filter((x) => x.startsWith("OK")).length; console.log(p.stdout); return { ok: p.status === 0, summary: `${ok}/${l.length} OK` }; },
     openPrs: async () => (await g("/pulls?state=open&base=main&per_page=50")).map((p) => ({ number: p.number, head: p.head.sha })),
+    headOf: async (n) => (await g(`/pulls/${n}`)).head.sha,
     behindBy: async (head) => (await g(`/compare/main...${head}`)).behind_by,
     setStatus: (sha, state, description) => g(`/statuses/${sha}`, { method: "POST", body: JSON.stringify({ state, context: CONTEXT, description: description.slice(0, 138), target_url: url }) }) };
 }
@@ -38,7 +45,7 @@ function realIo(env) {
 export async function simulate(file = new URL("../tests/fixtures/release-scenarios.json", import.meta.url)) {
   const out = [];
   for (const sc of JSON.parse(readFileSync(file, "utf8")).scenarios) {
-    const statuses = [], io = { main: async () => sc.main, deployments: async () => sc.deployments, openPrs: async () => [{ number: 1, head: "pr1head" }], behindBy: async () => sc.behindBy ?? 0,
+    const statuses = [], io = { main: async () => sc.main, deployments: async () => sc.deployments, openPrs: async () => [{ number: 1, head: "pr1head" }], headOf: async () => "pr1head", behindBy: async () => sc.behindBy ?? 0,
       served: async () => { if (sc.proofError) throw new Error(sc.proofError); return sc.served; }, runCheck: async () => { out.checkRuns = (out.checkRuns ?? 0) + 1; return sc.check ?? { ok: true, summary: "9/9 OK" }; }, setStatus: async (sha, state, d) => statuses.push({ state, d }) };
     const before = out.checkRuns ?? 0, r = await sweep(io, { eventSha: sc.eventSha, log: () => {} });
     out.push({ name: sc.name, expect: sc.expect, state: r.results[0].state, description: r.results[0].description, checkRan: (out.checkRuns ?? 0) > before, history: statuses.map((s) => s.state) });
