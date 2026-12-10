@@ -10,6 +10,7 @@ export default function Body() {
       <Block title="When is the 2027 Gymi exam?">
         <p>The written central entrance exam (Zentrale Aufnahmeprüfung, ZAP) for the Langgymnasium and Kurzgymnasium takes place on <strong>{zap.examDate}</strong>. It applies to entry in the 2027/28 school year. For the following round, the Canton already names {zap.nextExamDate}.</p>
         <p><strong>Ill on exam day?</strong> Anyone who cannot sit the exam must tell the school management immediately, hand in a medical certificate within three days and will be called to the make-up exam. Anyone who turns up for the exam is considered fit to sit it: a medical certificate cannot be submitted afterwards.</p>
+        <p>Maths counts for half of the exam grade. <Link href="/en/gymi-mathe-check">The free maths check</Link> shows where your child stands, with no sign-up.</p>
       </Block>
       <Block title="How and by when do you register?">
         <p>Registration for the ZAP runs from {zap.registration} online in the Canton of Zurich’s ZAP portal and costs {zap.fee}.</p>

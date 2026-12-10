@@ -8,6 +8,7 @@ export default function Body() {
       <Block title="Wann ist die Gymiprüfung 2027?">
         <p>Die schriftliche Zentrale Aufnahmeprüfung für Lang- und Kurzgymnasium findet am <strong>{zap.examDate}</strong> statt. Sie gilt für den Eintritt ins Schuljahr 2027/28. Für die folgende Runde nennt der Kanton bereits {zap.nextExamDate}.</p>
         <p><strong>Krank am Prüfungstag?</strong> Wer die Prüfung nicht antreten kann, meldet das unverzüglich der Schulleitung, reicht innert drei Tagen ein ärztliches Zeugnis ein und wird zur Nachprüfung aufgeboten. Wer zur Prüfung antritt, gilt als prüfungsfähig: Ein Arztzeugnis kann nicht nachträglich eingereicht werden.</p>
+        <p>Mathematik zählt zur Hälfte der Prüfungsnote. <Link href="/de/gymi-mathe-check">Der kostenlose Mathe-Check</Link> zeigt ohne Anmeldung, wo dein Kind steht.</p>
       </Block>
       <Block title="Wie und bis wann meldet man sich an?">
         <p>Die Anmeldung zur ZAP läuft vom {zap.registration} online im ZAP-Portal des Kantons Zürich und kostet {zap.fee}.</p>
