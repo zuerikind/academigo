@@ -1,0 +1,18 @@
+# Selbsttest für PRs: läuft mit dem Code des PR, nur Lesen, keine Secrets, keine Status-Rechte.
+# Der Workflow release-gate (aus main) bewertet danach per workflow_run alle offenen PRs und schreibt release/ready.
+name: release-selftest
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test tests/release-gate.test.mjs
+      - name: Simulation (Build fehlgeschlagen / Domain noch alt / live + Live-Check grün / Merge-Wechsel)
+        run: node scripts/release-sweep.mjs --simulate

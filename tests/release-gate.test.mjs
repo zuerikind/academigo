@@ -53,27 +53,28 @@ test("alle Simulationsszenarien ergeben den erwarteten PR-Status; Live-Check lä
 
 // ---- Token-Sicherheit: Struktur des Workflows (Textprüfung, kein YAML-Parser nötig)
 const wf = readFileSync(new URL("../.github/workflows/release-gate.yml", import.meta.url), "utf8").replace(/\r/g, "");
+const st = readFileSync(new URL("../.github/workflows/release-selftest.yml", import.meta.url), "utf8").replace(/\r/g, "");
 const jobBlock = (name) => { const a = wf.indexOf(`\n  ${name}:\n`); const rest = wf.slice(a + 1); const m = rest.slice(1).search(/\n  \w[\w-]*:\n/); return m < 0 ? rest : rest.slice(0, m + 1); };
 test("Workflow nutzt keine Secrets; selftest hat keine Status-Rechte", () => {
-  assert.ok(!/secrets\./.test(wf), "kein Token im Workflow nötig");
-  assert.ok(!/statuses: write/.test(jobBlock("selftest")), "selftest darf keine Status schreiben");
+  assert.ok(!/secrets\./.test(wf) && !/secrets\./.test(st), "kein Token im Workflow nötig");
+  assert.ok(!/statuses: write/.test(st), "selftest darf keine Status schreiben");
   assert.ok(/statuses: write/.test(jobBlock("evaluate")));
 });
 test("evaluate läuft nie auf pull_request, lädt main und prüft keinen PR-Code aus", () => {
   const e = jobBlock("evaluate");
-  assert.match(e, /if: github\.event_name != 'pull_request'/);
+  assert.ok(!/^\s+pull_request(_target)?:/m.test(wf), "release-gate hat kein pull_request(_target)-Ereignis");
+  assert.match(wf, /workflow_run:/);
   assert.match(e, /ref: main/); assert.match(e, /persist-credentials: false/);
   assert.ok(!/github\.sha|head_ref|pull_request\.head|head\.sha|head\.ref/.test(e), "kein PR-Head im evaluate-Job");
-  assert.match(wf, /pull_request_target:/);
 });
-test("selftest läuft nur auf pull_request", () => assert.match(jobBlock("selftest"), /if: github\.event_name == 'pull_request'/));
+test("selftest läuft nur auf pull_request und hat nur Leserechte", () => { assert.match(st, /on:\n  pull_request:/); assert.match(st, /permissions:\n  contents: read/); });
 
 // ---- Zwei grüne PRs auf derselben main-Basis (Modell der GitHub-Regel: Pflichtstatus + "Branch muss aktuell sein")
 import { sweep } from "../scripts/release-sweep.mjs";
 test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der Hauptdomain bestätigt ist", async () => {
   const M0 = "a0".repeat(20), M1 = "b1".repeat(20), st = {};
   const w = { main: M0, deployments: [dep(M0, "success")], proofSha: M0, prs: [{ number: 1, head: "hA" }, { number: 2, head: "hB" }], behind: { hA: 0, hB: 0 }, checks: 0 };
-  const io = { main: async () => w.main, deployments: async () => w.deployments, openPrs: async () => w.prs, behindBy: async (h) => w.behind[h] ?? 0, setStatus: async (h, s) => (st[h] = s),
+  const io = { main: async () => w.main, deployments: async () => w.deployments, openPrs: async () => w.prs, headOf: async (n) => w.prs.find((p) => p.number === n).head, behindBy: async (h) => w.behind[h] ?? 0, setStatus: async (h, s) => (st[h] = s),
     served: async () => ({ commit: w.proofSha }), runCheck: async () => (w.checks++, { ok: true, summary: "9/9 OK" }) };
   // GitHub-Regel: Pflichtstatus success auf dem PR-Head; strict = Branch enthält aktuellen main
   const canMerge = (h, strict) => st[h] === "success" && (!strict || (w.behind[h] ?? 0) === 0);
@@ -95,7 +96,19 @@ test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der
 });
 test("zwei PRs, Build von A schlägt fehl: B bleibt gesperrt", async () => {
   const M1 = "b1".repeat(20), st = {};
-  await sweep({ main: async () => M1, deployments: async () => [dep(M1, "error"), dep(OLD, "success")], openPrs: async () => [{ number: 2, head: "hB2" }], behindBy: async () => 0, setStatus: async (h, s) => (st[h] = s),
+  await sweep({ main: async () => M1, deployments: async () => [dep(M1, "error"), dep(OLD, "success")], openPrs: async () => [{ number: 2, head: "hB2" }], headOf: async () => "hB2", behindBy: async () => 0, setStatus: async (h, s) => (st[h] = s),
     served: async () => ({ commit: OLD }), runCheck: async () => ({ ok: true, summary: "" }) }, { log: () => {} });
   assert.equal(st.hB2, "failure");
+});
+
+test("Kopf oder main ändert sich während des Laufs: kein Status für den alten Stand", async () => {
+  const M0 = "a0".repeat(20), M1 = "b1".repeat(20), writes = [], logs = [];
+  const base = { main: async () => M0, deployments: async () => [dep(M0, "success")], openPrs: async () => [{ number: 7, head: "old" }], behindBy: async () => 0, served: async () => ({ commit: M0 }), runCheck: async () => ({ ok: true, summary: "9/9 OK" }), setStatus: async (h, s) => writes.push(h + ":" + s) };
+  await sweep({ ...base, headOf: async () => "new" }, { log: (l) => logs.push(l) });
+  assert.deepEqual(writes, ["old:pending"]); assert.match(logs.join(), /Head old.*-> new|kein Status für den alten Head/);
+  writes.length = 0; let calls = 0;
+  await sweep({ ...base, main: async () => (++calls === 1 ? M0 : M1), headOf: async () => "old" }, { log: () => {} });
+  assert.deepEqual(writes, ["old:pending"], "main bewegt sich: Status bleibt pending");
+  writes.length = 0; await sweep({ ...base, headOf: async () => "old" }, { log: () => {} });
+  assert.deepEqual(writes, ["old:pending", "old:success"]);
 });
