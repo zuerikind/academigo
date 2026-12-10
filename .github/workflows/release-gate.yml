@@ -1,0 +1,42 @@
+﻿# Ãœbergabe zwischen SEO- und Instagram-Sitzung lÃ¤uft Ã¼ber Pull Requests.
+# 1) up-to-date: der PR enthÃ¤lt den aktuellen main (sonst wurde gegen eine alte Basis geprÃ¼ft).
+# 2) main-live: das neueste main-Commit ist in Production wirklich Ready (Vercel success), danach Live-Abnahme mit scripts/release-check.mjs.
+# Rot = gesperrt. Als "Required status checks" fÃ¼r main eintragen (Betrieb erst nach Abnahme, nicht Teil dieses PR).
+name: release-gate
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+  deployments: read
+jobs:
+  up-to-date:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: PR enthÃ¤lt aktuellen main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::Branch enthÃ¤lt origin/main ($(git rev-parse --short origin/main)) nicht. Auf main rebasen und Tests neu laufen lassen."
+            exit 1
+          fi
+  main-live:
+    # deployment_status: nur Production, damit Preview-Deployments keinen Lauf auslÃ¶sen
+    if: github.event_name != 'deployment_status' || github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Gate - ist main in Production success?
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: node scripts/release-gate.mjs
+      - name: Live-Abnahme (nur wenn das Gate frei ist)
+        run: node scripts/release-check.mjs
