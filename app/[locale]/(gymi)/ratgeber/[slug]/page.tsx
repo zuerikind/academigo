@@ -41,6 +41,10 @@ export default async function Page({ params }: Props) {
   const Body = (en ? bodiesEn : bodies)[slug];
   // cta.href in meta.ts is German; the check articles link both levels directly.
   const toCheck = article.cta.href === "/de/gymi-mathe-check";
+  const checkActions = [
+    { label: en ? "Maths check for the Langgymnasium" : "Mathe-Check fürs Langgymnasium", href: mathCheckEntry("langgymnasium", locale).href, primary: true },
+    { label: en ? "Maths check for the Kurzgymnasium" : "Mathe-Check fürs Kurzgymnasium", href: mathCheckEntry("kurzgymnasium", locale).href, primary: true },
+  ];
 
   return (
     <PageShell
@@ -51,6 +55,11 @@ export default async function Page({ params }: Props) {
       lead={
         <>
           <p>{article.description}</p>
+          {toCheck && (
+            <div className="mt-4">
+              <Actions items={checkActions} />
+            </div>
+          )}
           <p className="text-caption mt-3">
             {en ? "By the Academigo editorial team · Updated on " : "Von der Redaktion Academigo · Aktualisiert am "}
             <span className="whitespace-nowrap">{formatDate(article.updated, locale)}</span>
@@ -70,10 +79,7 @@ export default async function Page({ params }: Props) {
           <Actions
             items={
               toCheck
-                ? [
-                    { label: en ? "Maths check for the Langgymnasium" : "Mathe-Check fürs Langgymnasium", href: mathCheckEntry("langgymnasium", locale).href, primary: true },
-                    { label: en ? "Maths check for the Kurzgymnasium" : "Mathe-Check fürs Kurzgymnasium", href: mathCheckEntry("kurzgymnasium", locale).href, primary: true },
-                  ]
+                ? checkActions
                 : [{ label: article.cta.label, href: article.cta.href.replace(/^\/de\//, `/${locale}/`), primary: true }]
             }
           />
