@@ -5,9 +5,9 @@ Ein Push auf main ist kein Release. Der nächste PR wird erst frei, wenn der let
 
 ## Wer greift auf VERCEL_TOKEN zu, und mit welchem Code
 - Nur der Job `evaluate` in `.github/workflows/release-gate.yml`. Er läuft nie auf `pull_request`.
-- Code: immer `actions/checkout` mit `ref: main` (nie PR-Head, nie `github.sha`). Die Workflow-Datei selbst kommt bei `pull_request_target`, `push`, `deployment_status`, `schedule` aus main.
+- Code: immer `actions/checkout` mit `ref: main` (nie PR-Head, nie `github.sha`). Die Workflow-Datei kommt bei `pull_request_target`, `push`, `schedule` aus main. Bei `deployment_status` kommt sie aus dem deployten Commit (auf GitHub beobachtet: Läufe für Preview-Deployments des Branches nutzen die Branch-Datei). Deshalb schützt allein die Environment-Regel das Token.
 - PR-Code läuft nur im Job `selftest` (Ereignis `pull_request`): ohne Secrets, nur `contents: read`, keine Status-Rechte.
-- Das Secret liegt in der Environment `release-gate`, Deployment-Branches nur `main`. Damit bekommt auch ein neuer Branch mit manipulierter Workflow-Datei das Token nicht.
+- Das Secret liegt in der Environment `release-gate`, Deployment-Branches nur `main`. Damit bekommt auch ein neuer Branch mit manipulierter Workflow-Datei (auch über `deployment_status`) das Token nicht. Das Token darf nie als Repo-Secret angelegt werden.
 - Tests `tests/release-gate.test.mjs` prüfen die Struktur (Token nur in `evaluate`, kein PR-Head, `ref: main`, `selftest` ohne Secrets). Die Environment-Regel ist eine GitHub-Einstellung und wird bei der Inbetriebnahme gesetzt und geprüft.
 - Wer nach main mergen kann, kann diesen Code ändern: main bleibt deshalb nur über PR änderbar (Pflicht-PR), Änderungen an `.github/workflows/` und `scripts/release-*` gelten als sicherheitsrelevant.
 

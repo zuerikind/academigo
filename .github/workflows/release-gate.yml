@@ -2,9 +2,10 @@
 #
 # SICHERHEIT: Zwei getrennte Jobs.
 #  selftest  : läuft auf pull_request mit dem Code des PR, hat KEINE Secrets und nur contents:read.
-#  evaluate  : einziger Job mit VERCEL_TOKEN. Läuft nie auf pull_request, lädt seinen Code immer aus main (checkout ref: main) und die
-#              Workflow-Datei kommt bei pull_request_target/push/deployment_status/schedule aus main. Das Secret liegt in der Environment
-#              "release-gate" (Deployment-Branches: nur main). PR-Code wird nie ausgecheckt, gebaut oder ausgeführt.
+#  evaluate  : einziger Job mit VERCEL_TOKEN. Läuft nie auf pull_request, lädt seinen Skript-Code immer aus main (checkout ref: main). Die Workflow-Datei
+#              kommt bei pull_request_target/push/schedule aus main, bei deployment_status aber aus dem deployten Commit (auf GitHub beobachtet: Branch-Lauf).
+#              Darum ist die Environment "release-gate" mit Deployment-Branches nur main die eigentliche Sperre; das Token darf NUR als Environment-Secret
+#              existieren, nie als Repo-Secret. PR-Code wird im Job mit Token nie ausgecheckt, gebaut oder ausgeführt.
 # evaluate bewertet ALLE offenen PRs gegen den main, der zur Laufzeit gelesen wird, und schreibt den Status "release/ready" auf den PR-Head:
 #   success = main in Production success, www.academigo.xyz laut Vercel diesem Commit zugeordnet, scripts/release-check.mjs grün, PR enthält main.
 #   pending = Build läuft / Domain noch alt / main hat sich gerade bewegt.  failure = Build fehlgeschlagen, Nachweis fehlt, Live-Check rot, PR hinter main.
