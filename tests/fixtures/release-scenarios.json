@@ -15,13 +15,10 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/249e49d"
     }
    ],
-   "proof": {
-    "id": "dpl_249e49d",
-    "sha": "249e49d0000000000000000000000000000000a1",
-    "readyState": "READY",
-    "target": "production"
-   },
-   "expect": "failure"
+   "expect": "failure",
+   "served": {
+    "commit": "249e49d0000000000000000000000000000000a1"
+   }
   },
   {
    "name": "2 Richtiger Build bereit (Vercel success), Domain liefert noch alten Commit",
@@ -38,16 +35,13 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/249e49d"
     }
    ],
-   "proof": {
-    "id": "dpl_249e49d",
-    "sha": "249e49d0000000000000000000000000000000a1",
-    "readyState": "READY",
-    "target": "production"
-   },
-   "expect": "pending"
+   "expect": "pending",
+   "served": {
+    "commit": "249e49d0000000000000000000000000000000a1"
+   }
   },
   {
-   "name": "3 Erwarteter Commit live, Live-Check grün",
+   "name": "3 Erwarteter Commit live, Live-Check grÃ¼n",
    "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
    "deployments": [
     {
@@ -56,13 +50,10 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proof": {
-    "id": "dpl_89e4711",
-    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
-    "readyState": "READY",
-    "target": "production"
-   },
-   "expect": "success"
+   "expect": "success",
+   "served": {
+    "commit": "89e4711068f31f90bd3a5ab6371f938fabe006e2"
+   }
   },
   {
    "name": "4 Erwarteter Commit live, Live-Check rot",
@@ -74,20 +65,17 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proof": {
-    "id": "dpl_89e4711",
-    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
-    "readyState": "READY",
-    "target": "production"
-   },
    "check": {
     "ok": false,
     "summary": "8/9 OK"
    },
-   "expect": "failure"
+   "expect": "failure",
+   "served": {
+    "commit": "89e4711068f31f90bd3a5ab6371f938fabe006e2"
+   }
   },
   {
-   "name": "5 Nachweis nicht möglich (Token fehlt)",
+   "name": "5 Nachweis nicht mÃ¶glich (Versionsroute nicht ausgeliefert, HTTP 404)",
    "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
    "deployments": [
     {
@@ -96,7 +84,7 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proofError": "VERCEL_TOKEN fehlt",
+   "proofError": "https://www.academigo.xyz/api/version: HTTP 404 (Versionsroute nicht ausgeliefert)",
    "expect": "failure"
   },
   {
@@ -109,16 +97,13 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proof": {
-    "id": "dpl_89e4711",
-    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
-    "readyState": "READY",
-    "target": "production"
-   },
-   "expect": "pending"
+   "expect": "pending",
+   "served": {
+    "commit": "89e4711068f31f90bd3a5ab6371f938fabe006e2"
+   }
   },
   {
-   "name": "7 Verspätetes Success-Ereignis für älteren Commit M, main ist M2",
+   "name": "7 VerspÃ¤tetes Success-Ereignis fÃ¼r Ã¤lteren Commit M, main ist M2",
    "main": "5555555000000000000000000000000000000000",
    "eventSha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
    "deployments": [
@@ -128,13 +113,10 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proof": {
-    "id": "dpl_89e4711",
-    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
-    "readyState": "READY",
-    "target": "production"
-   },
-   "expect": "pending"
+   "expect": "pending",
+   "served": {
+    "commit": "89e4711068f31f90bd3a5ab6371f938fabe006e2"
+   }
   },
   {
    "name": "8 PR liegt hinter main",
@@ -146,13 +128,43 @@
      "url": "https://vercel.com/shamsoethz-gmailcoms-projects/academigo/89e4711"
     }
    ],
-   "proof": {
-    "id": "dpl_89e4711",
-    "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
-    "readyState": "READY",
-    "target": "production"
-   },
    "behindBy": 2,
+   "expect": "failure",
+   "served": {
+    "commit": "89e4711068f31f90bd3a5ab6371f938fabe006e2"
+   }
+  },
+  {
+   "name": "9 Versionsantwort ungÃ¼ltig (kein 40-stelliger commit)",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "success",
+     "url": "x"
+    }
+   ],
+   "proofError": "https://www.academigo.xyz/api/version: Antwort ohne gÃ¼ltigen 40-stelligen commit (erhalten: {\"commit\":\"89e4711\"})",
+   "expect": "failure"
+  },
+  {
+   "name": "10 Gescheiterter Deploy, Domain liefert alten Commit (Versionsantwort = alter Stand)",
+   "main": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+   "deployments": [
+    {
+     "sha": "89e4711068f31f90bd3a5ab6371f938fabe006e2",
+     "state": "error",
+     "url": "x"
+    },
+    {
+     "sha": "249e49d0000000000000000000000000000000a1",
+     "state": "success",
+     "url": "x"
+    }
+   ],
+   "served": {
+    "commit": "249e49d0000000000000000000000000000000a1"
+   },
    "expect": "failure"
   }
  ]

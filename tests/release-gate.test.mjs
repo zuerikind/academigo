@@ -22,41 +22,47 @@ test("ein älterer success-Commit gibt main nicht frei", () => assert.equal(deci
 test("success für main -> frei", () => { const r = decide({ mainSha: M, deployments: [dep(M, "success"), dep(OLD, "success")] }); assert.equal(r.ok, true); assert.equal(r.state, "live"); });
 test("Redeploy nach Error: neuester Eintrag success -> frei", () => assert.equal(decide({ mainSha: M, deployments: [dep(M, "success"), dep(M, "error")] }).ok, true));
 
-import { decideLive, vercelProof, evaluatePr } from "../scripts/release-gate.mjs";
+import { decideLive, versionProof, evaluatePr } from "../scripts/release-gate.mjs";
 import { simulate } from "../scripts/release-sweep.mjs";
-test("Vercel success für den erwarteten Commit, Domain liefert alten Commit -> kein Release-Check, nicht frei", async () => {
-  const live = decideLive({ expectedSha: M, host: "www.academigo.xyz", proof: { id: "dpl_old", sha: OLD, readyState: "READY", target: "production" } });
-  assert.equal(live.ok, false); assert.equal(live.state, "domain-old"); assert.match(live.reason, /Vercel success für 89e4711.*liefert noch 249e49d/);
+test("Vercel success für den erwarteten Commit, Domain liefert alten Commit: Bericht nennt erwartet und ausgeliefert, kein Release-Check", () => {
+  const live = decideLive({ expectedSha: M, host: "www.academigo.xyz", served: { commit: OLD } });
+  assert.equal(live.ok, false); assert.equal(live.state, "domain-old");
+  assert.equal(live.expected, M); assert.equal(live.actual, OLD);
+  assert.match(live.reason, /Erwartet 89e4711068f3.*ausgeliefert 249e49d00000/);
 });
-test("Nachweis nicht möglich: konkreter Grund, rot", async () => {
-  const live = decideLive({ expectedSha: M, host: "h", error: (await vercelProof("h", "", "t").catch((e) => e)).message });
-  assert.equal(live.state, "no-proof"); assert.match(live.reason, /VERCEL_TOKEN fehlt/);
+test("versionProof: gültige Antwort, HTTP-Fehler, kein JSON, ungültiger Commit, Netzwerkfehler", async () => {
+  const f = (o) => async () => o;
+  assert.deepEqual(await versionProof("u", f({ ok: true, status: 200, json: async () => ({ commit: M }) })), { commit: M });
+  await assert.rejects(versionProof("u", f({ ok: false, status: 404 })), /HTTP 404.*nicht ausgeliefert/);
+  await assert.rejects(versionProof("u", f({ ok: false, status: 500, json: async () => ({ error: "x" }) })), /HTTP 500/);
+  await assert.rejects(versionProof("u", f({ ok: true, status: 200, json: async () => { throw new Error("bad"); } })), /kein JSON/);
+  for (const j of [{}, { commit: "89e4711" }, { commit: 5 }, null, { commit: M.toUpperCase() }]) await assert.rejects(versionProof("u", f({ ok: true, status: 200, json: async () => j })), /ohne gültigen 40-stelligen commit/);
+  await assert.rejects(versionProof("u", async () => { throw new Error("ECONNRESET"); }), /nicht erreichbar \(ECONNRESET\)/);
+});
+test("fehlende oder ungültige Versionsantwort: konkreter Grund, rot, kein Release-Check", async () => {
+  const err = (await versionProof("u", async () => ({ ok: false, status: 404 })).catch((e) => e)).message;
+  const live = decideLive({ expectedSha: M, host: "h", error: err });
+  assert.equal(live.state, "no-proof"); assert.match(live.reason, /HTTP 404/);
   assert.equal(evaluatePr({ mainSha: M, deploy: { ok: true }, live, check: null, behindBy: 0 }).state, "failure");
-});
-test("vercelProof liest Commit aus der Vercel-Antwort und meldet HTTP-Fehler", async () => {
-  const f = (j, ok = true, status = 200) => async () => ({ ok, status, json: async () => j });
-  assert.deepEqual(await vercelProof("h", "t", "team", f({ id: "dpl_1", meta: { githubCommitSha: M }, readyState: "READY", target: "production" })), { id: "dpl_1", sha: M, readyState: "READY", target: "production" });
-  await assert.rejects(vercelProof("h", "t", "team", f({}, false, 403)), /HTTP 403/);
 });
 test("alle Simulationsszenarien ergeben den erwarteten PR-Status; Live-Check läuft nur bei bewiesenem Commit; altes success wird zuerst überschrieben", async () => {
   const rows = await simulate();
   for (const r of rows) { assert.equal(r.state, r.expect, r.name); assert.equal(r.history[0], "pending", r.name + ": erst pending"); assert.equal(r.checkRan, /^[348] /.test(r.name), r.name + ": Live-Check nur bei bewiesenem Commit"); }
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 10);
 });
 
 // ---- Token-Sicherheit: Struktur des Workflows (Textprüfung, kein YAML-Parser nötig)
 const wf = readFileSync(new URL("../.github/workflows/release-gate.yml", import.meta.url), "utf8").replace(/\r/g, "");
 const jobBlock = (name) => { const a = wf.indexOf(`\n  ${name}:\n`); const rest = wf.slice(a + 1); const m = rest.slice(1).search(/\n  \w[\w-]*:\n/); return m < 0 ? rest : rest.slice(0, m + 1); };
-test("VERCEL_TOKEN steht nur im Job evaluate; selftest hat keine Secrets", () => {
-  assert.equal((wf.match(/secrets\.VERCEL_TOKEN/g) || []).length, 1);
-  assert.ok(jobBlock("evaluate").includes("secrets.VERCEL_TOKEN"));
-  assert.ok(!/secrets\./.test(jobBlock("selftest")));
+test("Workflow nutzt keine Secrets; selftest hat keine Status-Rechte", () => {
+  assert.ok(!/secrets\./.test(wf), "kein Token im Workflow nötig");
   assert.ok(!/statuses: write/.test(jobBlock("selftest")), "selftest darf keine Status schreiben");
+  assert.ok(/statuses: write/.test(jobBlock("evaluate")));
 });
 test("evaluate läuft nie auf pull_request, lädt main und prüft keinen PR-Code aus", () => {
   const e = jobBlock("evaluate");
   assert.match(e, /if: github\.event_name != 'pull_request'/);
-  assert.match(e, /ref: main/); assert.match(e, /persist-credentials: false/); assert.match(e, /environment: release-gate/);
+  assert.match(e, /ref: main/); assert.match(e, /persist-credentials: false/);
   assert.ok(!/github\.sha|head_ref|pull_request\.head|head\.sha|head\.ref/.test(e), "kein PR-Head im evaluate-Job");
   assert.match(wf, /pull_request_target:/);
 });
@@ -68,7 +74,7 @@ test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der
   const M0 = "a0".repeat(20), M1 = "b1".repeat(20), st = {};
   const w = { main: M0, deployments: [dep(M0, "success")], proofSha: M0, prs: [{ number: 1, head: "hA" }, { number: 2, head: "hB" }], behind: { hA: 0, hB: 0 }, checks: 0 };
   const io = { main: async () => w.main, deployments: async () => w.deployments, openPrs: async () => w.prs, behindBy: async (h) => w.behind[h] ?? 0, setStatus: async (h, s) => (st[h] = s),
-    proof: async () => ({ id: "dpl_" + w.proofSha.slice(0, 7), sha: w.proofSha, readyState: "READY", target: "production" }), runCheck: async () => (w.checks++, { ok: true, summary: "9/9 OK" }) };
+    served: async () => ({ commit: w.proofSha }), runCheck: async () => (w.checks++, { ok: true, summary: "9/9 OK" }) };
   // GitHub-Regel: Pflichtstatus success auf dem PR-Head; strict = Branch enthält aktuellen main
   const canMerge = (h, strict) => st[h] === "success" && (!strict || (w.behind[h] ?? 0) === 0);
   await sweep(io, { log: () => {} });
@@ -90,6 +96,6 @@ test("zwei grüne PRs: nach Merge von A ist B gesperrt, bis der A-Commit auf der
 test("zwei PRs, Build von A schlägt fehl: B bleibt gesperrt", async () => {
   const M1 = "b1".repeat(20), st = {};
   await sweep({ main: async () => M1, deployments: async () => [dep(M1, "error"), dep(OLD, "success")], openPrs: async () => [{ number: 2, head: "hB2" }], behindBy: async () => 0, setStatus: async (h, s) => (st[h] = s),
-    proof: async () => ({ id: "x", sha: OLD, readyState: "READY", target: "production" }), runCheck: async () => ({ ok: true, summary: "" }) }, { log: () => {} });
+    served: async () => ({ commit: OLD }), runCheck: async () => ({ ok: true, summary: "" }) }, { log: () => {} });
   assert.equal(st.hB2, "failure");
 });

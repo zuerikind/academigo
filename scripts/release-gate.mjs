@@ -1,10 +1,10 @@
 // Release gate: is the newest commit on main really live in production, and does the main domain serve it?
-// A push to main is NOT a release. Free = Vercel Production "success" for that commit AND www.academigo.xyz is assigned to a deployment of that commit AND release-check passes.
+// A push to main is NOT a release. Free = Vercel Production "success" for that commit AND https://www.academigo.xyz/api/version returns that full SHA AND release-check passes. No token needed.
 // Pure decision functions (tested) + a small CLI: node scripts/release-gate.mjs --fixture tests/fixtures/<file>.json   (or GITHUB_REPOSITORY/GITHUB_TOKEN for the real state)
 import { readFileSync, appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const short = (s) => String(s ?? "?").slice(0, 7);
+export const short = (s, n = 7) => String(s ?? "?").slice(0, n);
 const OK = new Set(["success"]), RUNNING = new Set(["pending", "queued", "in_progress"]);
 
 // deployments: newest first, [{sha, state, url}] (state = latest GitHub deployment status of a Production deployment)
@@ -16,13 +16,11 @@ export function decide({ mainSha, deployments }) {
   return { ok: false, state: "failed", reason: `main ${short(mainSha)}: Vercel meldet ${onMain.state}. Ausgeliefert wird noch ${serving}. Gesperrt, bis ein Deployment dieses oder eines neueren Commits success meldet.`, where: onMain.url };
 }
 
-// proof = what Vercel says the domain points to: {id, sha, readyState, target}; error = why no proof could be obtained
-export function decideLive({ expectedSha, host, proof, error }) {
-  if (error) return { ok: false, state: "no-proof", reason: `Nachweis nicht möglich: ${error}` };
-  if (!proof.sha) return { ok: false, state: "no-proof", reason: `Nachweis nicht möglich: Vercel nennt für ${host} (${proof.id}) keinen Git-Commit.` };
-  if (proof.sha !== expectedSha) return { ok: false, state: "domain-old", reason: `Vercel success für ${short(expectedSha)}, aber ${host} liefert noch ${short(proof.sha)} (${proof.id}).` };
-  if (proof.readyState !== "READY" || proof.target !== "production") return { ok: false, state: "domain-old", reason: `${host} zeigt auf ${proof.id} mit Status ${proof.readyState}/${proof.target}, erwartet READY/production.` };
-  return { ok: true, state: "live", reason: `${host} liefert ${short(expectedSha)} (${proof.id}).` };
+// served = what the main domain itself reports via /api/version: {commit} (full 40-char SHA of the serving deployment); error = why that could not be read
+export function decideLive({ expectedSha, host, served, error }) {
+  if (error) return { ok: false, state: "no-proof", reason: `Nachweis nicht möglich: ${error}`, expected: expectedSha, actual: null };
+  if (served.commit !== expectedSha) return { ok: false, state: "domain-old", reason: `Erwartet ${short(expectedSha, 12)} (origin/main), ausgeliefert ${short(served.commit, 12)} (${host}/api/version).`, expected: expectedSha, actual: served.commit };
+  return { ok: true, state: "live", reason: `${host} liefert ${short(expectedSha)} (${host}/api/version).`, expected: expectedSha, actual: served.commit };
 }
 
 // One PR's readiness, bound to the main commit it was evaluated against (the sha is in the text, the status is overwritten on every main change)
@@ -35,12 +33,12 @@ export function evaluatePr({ mainSha, deploy, live, check, behindBy }) {
   return { state: "success", description: `Frei auf main ${m}: Vercel success, Domain liefert ${m}, Live-Check grün (${check.summary}).` };
 }
 
-export async function vercelProof(host, token, teamId, f = fetch) {
-  if (!token) throw new Error("VERCEL_TOKEN fehlt (schreibgeschützten Vercel-Token des Teams als Repo-Secret VERCEL_TOKEN, Team-ID als VERCEL_TEAM_ID anlegen)");
-  const r = await f(`https://api.vercel.com/v13/deployments/${host}${teamId ? `?teamId=${teamId}` : ""}`, { headers: { authorization: `Bearer ${token}` } });
-  if (!r.ok) throw new Error(`Vercel-API für ${host}: HTTP ${r.status}`);
-  const j = await r.json();
-  return { id: j.id, sha: j.meta?.githubCommitSha ?? j.gitSource?.sha ?? null, readyState: j.readyState, target: j.target };
+export async function versionProof(url, f = fetch) {
+  let r; try { r = await f(url, { cache: "no-store", redirect: "manual" }); } catch (e) { throw new Error(`${url} nicht erreichbar (${e.message})`); }
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}${r.status === 404 ? " (Versionsroute nicht ausgeliefert)" : ""}`);
+  let j; try { j = await r.json(); } catch { throw new Error(`${url}: Antwort ist kein JSON`); }
+  if (!j || typeof j.commit !== "string" || !/^[0-9a-f]{40}$/.test(j.commit)) throw new Error(`${url}: Antwort ohne gültigen 40-stelligen commit (erhalten: ${JSON.stringify(j)?.slice(0, 80)})`);
+  return { commit: j.commit };
 }
 
 export async function deploymentsFromGitHub(gh) {

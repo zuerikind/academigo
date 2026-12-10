@@ -1,11 +1,11 @@
 # Übergabe zwischen SEO- und Instagram-Sitzung läuft über Pull Requests. Beschreibung und Inbetriebnahme: docs/release-gate.md
 #
-# SICHERHEIT: Zwei getrennte Jobs.
-#  selftest  : läuft auf pull_request mit dem Code des PR, hat KEINE Secrets und nur contents:read.
-#  evaluate  : einziger Job mit VERCEL_TOKEN. Läuft nie auf pull_request, lädt seinen Skript-Code immer aus main (checkout ref: main). Die Workflow-Datei
-#              kommt bei pull_request_target/push/schedule aus main, bei deployment_status aber aus dem deployten Commit (auf GitHub beobachtet: Branch-Lauf).
-#              Darum ist die Environment "release-gate" mit Deployment-Branches nur main die eigentliche Sperre; das Token darf NUR als Environment-Secret
-#              existieren, nie als Repo-Secret. PR-Code wird im Job mit Token nie ausgecheckt, gebaut oder ausgeführt.
+# SICHERHEIT: Zwei getrennte Jobs, keine Secrets (der Domain-Nachweis läuft über https://www.academigo.xyz/api/version).
+#  selftest  : läuft auf pull_request mit dem Code des PR, nur contents:read, darf keine Status schreiben.
+#  evaluate  : schreibt den Status "release/ready" (statuses:write). Läuft nie auf pull_request und lädt seinen Skript-Code immer aus main
+#              (checkout ref: main). PR-Code wird im Job mit Schreibrechten nie ausgecheckt, gebaut oder ausgeführt.
+#              Grenze: Die Workflow-Datei kommt bei deployment_status aus dem deployten Commit; wer Schreibrechte hat, kann ohnehin Status per API setzen.
+#              Schutz davor sind Pflicht-PR + Review für .github/workflows und scripts/release-* (siehe docs/release-gate.md).
 # evaluate bewertet ALLE offenen PRs gegen den main, der zur Laufzeit gelesen wird, und schreibt den Status "release/ready" auf den PR-Head:
 #   success = main in Production success, www.academigo.xyz laut Vercel diesem Commit zugeordnet, scripts/release-check.mjs grün, PR enthält main.
 #   pending = Build läuft / Domain noch alt / main hat sich gerade bewegt.  failure = Build fehlgeschlagen, Nachweis fehlt, Live-Check rot, PR hinter main.
@@ -42,7 +42,6 @@ jobs:
   evaluate:
     if: github.event_name != 'pull_request' && (github.event_name != 'deployment_status' || (github.event.deployment.environment == 'Production' && github.event.deployment_status.state != 'pending' && github.event.deployment_status.state != 'in_progress' && github.event.deployment_status.state != 'queued'))
     runs-on: ubuntu-latest
-    environment: release-gate
     permissions:
       contents: read
       deployments: read
@@ -58,8 +57,6 @@ jobs:
       - name: Bewerten (Gate, Domain-Nachweis über Vercel, Live-Check, Status auf PRs)
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           EVENT_SHA: ${{ github.event.deployment.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/release-sweep.mjs
