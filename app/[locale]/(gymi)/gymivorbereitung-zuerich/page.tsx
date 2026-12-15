@@ -2,11 +2,31 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Actions, Block, Cards, OfficialRegistrationNote, PageShell, Sources, Table } from "@/components/gymi/blocks";
 import { TutorCard } from "@/components/gymi/TutorCard";
+import { Button } from "@/components/ui/Button";
 import { mathCheckEntry, zapFor, zapSources } from "@/config/gymi";
 import { isLocale } from "@/lib/i18n/config";
 import { pageMetadata } from "@/lib/seo";
 
 const slug = "gymivorbereitung-zuerich";
+
+type Check = { label: string; href: string; external?: boolean; hint: string };
+
+/** The two check buttons, each with a one-line note on who it is for; the third action follows as before. */
+function CheckActions({ checks, other }: { checks: Check[]; other: { label: string; href: string } }) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
+      {checks.map((c) => (
+        <div key={c.href} className="flex flex-col gap-1.5">
+          <Button href={c.href} external={c.external} variant="accent" size="lg" className="text-center">
+            {c.label}
+          </Button>
+          <p className="px-2 text-center text-sm text-academy-slate">{c.hint}</p>
+        </div>
+      ))}
+      <Actions items={[other]} />
+    </div>
+  );
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -40,12 +60,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         title="Gymnasium exam preparation in Zurich"
         lead={<p>For children and teenagers taking the entrance exam for the Langgymnasium or the Kurzgymnasium in the Canton of Zurich, and for their parents. Start the free maths check right away: no account, 10 tasks, instant marking with worked solutions. The check is in German.</p>}
         actions={
-          <Actions
-            items={[
-              { label: "Free maths check: Langgymnasium (in German)", href: lang.href, primary: true, external: lang.external },
-              { label: "Free maths check: Kurzgymnasium (in German)", href: kurz.href, primary: true, external: kurz.external },
-              { label: "Request private tutoring", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
+          <CheckActions
+            checks={[
+              { label: "Free maths check: Langgymnasium (in German)", href: lang.href, external: lang.external, hint: "For students in their 6th year of primary school." },
+              { label: "Free maths check: Kurzgymnasium (in German)", href: kurz.href, external: kurz.external, hint: "For students in their 2nd or 3rd year of secondary school." },
             ]}
+            other={{ label: "Request private tutoring", href: `${l}/gymi-nachhilfe-zuerich#anfrage` }}
           />
         }
       >
@@ -116,12 +136,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       title="Gymivorbereitung in Zürich"
       lead={<p>Für Kinder und Jugendliche, die im Kanton Zürich die Aufnahmeprüfung ans Langgymnasium oder ans Kurzgymnasium ablegen, und für ihre Eltern. Starte gleich den kostenlosen Mathe-Check: ohne Anmeldung, 10 Aufgaben, direkte Auswertung mit Lösungswegen.</p>}
       actions={
-        <Actions
-          items={[
-            { label: "Kostenloser Mathe-Check Langgymnasium", href: lang.href, primary: true, external: lang.external },
-            { label: "Kostenloser Mathe-Check Kurzgymnasium", href: kurz.href, primary: true, external: kurz.external },
-            { label: "Privatunterricht anfragen", href: `${l}/gymi-nachhilfe-zuerich#anfrage` },
+        <CheckActions
+          checks={[
+            { label: "Kostenloser Mathe-Check Langgymnasium", href: lang.href, external: lang.external, hint: "Für Kinder in der 6. Primarklasse." },
+            { label: "Kostenloser Mathe-Check Kurzgymnasium", href: kurz.href, external: kurz.external, hint: "Für Jugendliche in der 2. oder 3. Sekundarklasse." },
           ]}
+          other={{ label: "Privatunterricht anfragen", href: `${l}/gymi-nachhilfe-zuerich#anfrage` }}
         />
       }
     >
