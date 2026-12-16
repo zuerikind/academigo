@@ -63,3 +63,13 @@ export function extraKeys(kind?: "term" | "fraction" | "point"): MathKey[] {
   }
   return [];
 }
+
+/**
+ * How far to scroll so that the answer field sits just under the sticky bars (floor) and the keys end inside
+ * the window. If both cannot hold, the field wins. 0 when everything is already in place.
+ */
+export function scrollDelta(fieldTop: number, floor: number, keysBottom: number, viewportHeight: number): number {
+  const overflow = keysBottom - (viewportHeight - 8);
+  if (fieldTop < floor) return fieldTop - floor;
+  return overflow > 0 ? Math.min(overflow, fieldTop - floor) : 0;
+}

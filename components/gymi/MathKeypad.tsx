@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Delete, X } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { applyKey, extraKeys, keys, type KeyAction, type MathKey } from "@/lib/mathkeys";
+import { useLayoutEffect, useRef } from "react";
+import { applyKey, extraKeys, keys, scrollDelta, type KeyAction, type MathKey } from "@/lib/mathkeys";
 import { cn } from "@/lib/utils";
 
 export type KeyboardMode = "device" | "math";
@@ -33,25 +33,26 @@ export function MathKeypad({
   const field = () => document.getElementById(fieldId) as HTMLInputElement | null;
   const showKeys = mode === "math" && open;
 
-  // Keep the field and its keys in view: the field just below the sticky timer and header bars, the keys inside the window.
-  // If both cannot hold, the field wins. Instant, so nothing animates under the finger. Runs when the keys appear, move
-  // to another field, and whenever the field is focused again (the same field can sit anywhere after scrolling).
-  useEffect(() => {
+  // Keep the field and its keys in view: one placement before the keys are painted, so they never move once they can be
+  // tapped. The same pass runs when the field is focused again (it can sit anywhere after scrolling); it does nothing when
+  // everything is already in place, so there is no second jump. Instant, so nothing animates under the finger.
+  useLayoutEffect(() => {
     const el = document.getElementById(fieldId);
     if (!showKeys || !el) return;
     const place = () => {
       if (!wrap.current) return;
       const floor = (document.querySelector("[data-check-strip]")?.getBoundingClientRect().bottom ?? 0) + 8;
-      const fieldTop = el.getBoundingClientRect().top;
-      const overflow = wrap.current.getBoundingClientRect().bottom - (window.innerHeight - 8);
-      const delta = fieldTop < floor ? fieldTop - floor : overflow > 0 ? Math.min(overflow, fieldTop - floor) : 0;
+      const delta = scrollDelta(el.getBoundingClientRect().top, floor, wrap.current.getBoundingClientRect().bottom, window.innerHeight);
       if (delta) window.scrollBy({ top: delta, behavior: "instant" });
     };
-    // Twice: the second pass catches the bars and the keys settling after the first scroll.
-    const reveal = () => requestAnimationFrame(() => (place(), setTimeout(place, 150)));
-    reveal();
-    el.addEventListener("focus", reveal);
-    return () => el.removeEventListener("focus", reveal);
+    place();
+    const onFocus = () => {
+      place();
+      // The browser's own scroll to the focused field may follow the event.
+      requestAnimationFrame(place);
+    };
+    el.addEventListener("focus", onFocus);
+    return () => el.removeEventListener("focus", onFocus);
   }, [showKeys, fieldId]);
 
   function choose(next: KeyboardMode) {

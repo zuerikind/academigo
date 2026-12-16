@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyKey, extraKeys, keys } from "../lib/mathkeys.ts";
+import { applyKey, extraKeys, keys, scrollDelta } from "../lib/mathkeys.ts";
 import { evaluate, isCorrect, tasks } from "../data/mathcheck.ts";
 
 const task = (id) => Object.values(tasks).flat().find((t) => t.id === id);
@@ -80,4 +80,12 @@ test("a full run with keys alone reaches the evaluation in both levels", () => {
   assert.equal(evaluate("langgymnasium", answers).correct, 10);
   const k = { k11: "4a²−7a", k12: "4", k13: "120", k14: "24", k21: "27", k16: "9/20", k17: "(−5|−4)", k22: "11,2", k19: "17", k20: "17" };
   assert.equal(evaluate("kurzgymnasium", k).correct, 10);
+});
+
+test("scroll placement: field under the bars first, keys inside the window if that still holds", () => {
+  assert.equal(scrollDelta(200, 142, 500, 568), 0, "already in place");
+  assert.equal(scrollDelta(100, 142, 500, 568), -42, "field hidden under the bars: bring it down");
+  assert.equal(scrollDelta(224, 142, 636, 568), 76, "keys below the window: scroll up by the overflow");
+  assert.equal(scrollDelta(160, 142, 636, 568), 18, "the field never goes under the bars, even if keys still overflow");
+  assert.equal(scrollDelta(224, 142, 560, 568), 0, "keys end exactly 8 px above the bottom edge");
 });
