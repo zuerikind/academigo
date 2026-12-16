@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { AnimatedRadialChart } from "@/components/gymi/AnimatedRadialChart";
 import { Countdown } from "@/components/gymi/Countdown";
 import { Figure } from "@/components/gymi/Figure";
+import { MathKeypad, type KeyboardMode } from "@/components/gymi/MathKeypad";
 import { MathetogoTeaser } from "@/components/gymi/MathetogoTeaser";
 import { Rich } from "@/components/gymi/Rich";
 import { TopicResultsBars } from "@/components/gymi/TopicResultsBars";
@@ -24,6 +25,8 @@ export function MathCheck({ level }: { level: Level }) {
   const [run, setRun] = useState<Run>(fresh);
   const { phase, answers } = run;
   const [emptyWarning, setEmptyWarning] = useState(false);
+  // Device keyboard is the default; the choice holds for every field of one attempt. `last` is the field the switch sits under.
+  const [keyboard, setKeyboard] = useState<{ mode: KeyboardMode; open: boolean; last: string }>({ mode: "device", open: false, last: tasks[level][0].id });
   const top = useRef<HTMLDivElement>(null);
 
   // A page kept in the browser's back/forward cache is emptied, so "back" cannot bring the attempt back.
@@ -57,6 +60,7 @@ export function MathCheck({ level }: { level: Level }) {
 
   function start() {
     setEmptyWarning(false);
+    setKeyboard({ mode: "device", open: false, last: tasks[level][0].id });
     const attempt = run.attempt + 1;
     setRun({ phase: "running", answers: {}, attempt });
     track("gymi_check_start", { level });
@@ -119,6 +123,8 @@ export function MathCheck({ level }: { level: Level }) {
                     id={task.id}
                     type="text"
                     autoComplete="off"
+                    inputMode={keyboard.mode === "math" ? "none" : "text"}
+                    onFocus={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
                     value={answers[task.id] ?? ""}
                     onChange={(e) => {
                       setEmptyWarning(false);
@@ -134,6 +140,16 @@ export function MathCheck({ level }: { level: Level }) {
                   <p id={`${task.id}-hint`} role="status" className="text-sm [&:not(:empty)]:mt-2">
                     {formatHint(task, answers[task.id] ?? "")}
                   </p>
+                )}
+                {keyboard.last === task.id && (
+                  <MathKeypad
+                    fieldId={task.id}
+                    kind={task.kind}
+                    mode={keyboard.mode}
+                    open={keyboard.open}
+                    onMode={(mode) => setKeyboard((k) => ({ ...k, mode, open: true }))}
+                    onClose={() => setKeyboard((k) => ({ ...k, open: false }))}
+                  />
                 )}
               </li>
             ))}
