@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { AnimatedRadialChart } from "@/components/gymi/AnimatedRadialChart";
 import { Countdown } from "@/components/gymi/Countdown";
 import { Figure } from "@/components/gymi/Figure";
-import { MathField } from "@/components/gymi/MathField";
+import { loadMathLive, MathLiveField } from "@/components/gymi/MathLiveField";
 import { MathKeypad, type KeyboardMode } from "@/components/gymi/MathKeypad";
 import { MathetogoTeaser } from "@/components/gymi/MathetogoTeaser";
 import { Rich } from "@/components/gymi/Rich";
@@ -52,6 +52,11 @@ export function MathCheck({ level }: { level: Level }) {
     setRun({ phase: "running", answers: {}, attempt: 1 });
     track("gymi_check_start", { level });
   }, [level]);
+
+  // Fetched with the first task, so the switch to the maths keyboard finds it ready.
+  useEffect(() => {
+    if (phase === "running") loadMathLive().catch(() => {});
+  }, [phase]);
 
   // While an attempt exists (running or evaluated) the language switcher warns before it is dropped.
   useEffect(() => {
@@ -121,14 +126,16 @@ export function MathCheck({ level }: { level: Level }) {
                 <span className="mt-3 flex flex-wrap items-center gap-3">
                   {task.prefix && <span className="text-sm">{task.prefix}</span>}
                   {keyboard.mode === "math" ? (
-                    <MathField
+                    <MathLiveField
                       id={task.id}
+                      label={`Antwort zu Aufgabe ${i + 1}`}
                       value={answers[task.id] ?? ""}
                       onChange={(text) => {
                         setEmptyWarning(false);
                         setRun((r) => ({ ...r, answers: { ...r.answers, [task.id]: text } }));
                       }}
                       onFocusField={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
+                      onLoadError={() => setKeyboard((k) => ({ ...k, mode: "device" }))}
                       describedBy={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
                       placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
                     />
