@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSegs, serialize, insertTemplate, removeTemplate } from "../lib/mathfield.ts";
+import { parseSegs, serialize, insertTemplate, removeTemplate, locate, textOffset } from "../lib/mathfield.ts";
 import { isCorrect, tasks } from "../data/mathcheck.ts";
 
 const task = (id) => Object.values(tasks).flat().find((t) => t.id === id);
@@ -43,4 +43,48 @@ test("a formatted entry is marked exactly like the same text typed", () => {
   assert.equal(isCorrect(task("k11"), term), true);
   // powers other than a² are not read by the marking, formatted or typed alike
   assert.equal(isCorrect(task("l1"), serialize([{ t: "text", v: "2" }, { t: "sup", v: "3" }, { t: "text", v: "" }])), isCorrect(task("l1"), "2^3"));
+});
+
+test("a begun fraction (denominator still open) comes back as a fraction", () => {
+  assert.deepEqual(parseSegs("7/"), [{ t: "text", v: "" }, { t: "frac", n: "7", d: "" }, { t: "text", v: "" }]);
+  assert.equal(parseSegs("7/ ").length, 1, "only at the very end");
+});
+
+test("the caret keeps its place between plain text and the small fields", () => {
+  const cases = [
+    // text, caret, field, offset in the field
+    ["14/16", 0, "0", 0],
+    ["14/16", 1, "1n", 1],
+    ["14/16", 2, "1n", 2],
+    ["14/16", 4, "1d", 1],
+    ["14/16", 5, "1d", 2],
+    ["4a^2−7a", 2, "0", 2],
+    ["4a^2−7a", 4, "1s", 1],
+    ["4a^2−7a", 5, "2", 1],
+    ["4a²−7a", 3, "1s", 1],
+    ["2+7/8", 2, "0", 2],
+    ["2+7/8", 5, "1d", 1],
+    ["7/", 2, "1d", 0],
+  ];
+  for (const [text, pos, key, offset] of cases) {
+    const segs = parseSegs(text);
+    const spot = locate(segs, pos);
+    // a caret right behind a text part ends in the text part that comes next only when it sits on the base line
+    if (spot.key !== key || spot.offset !== offset) assert.deepEqual(spot, { key, offset }, `${text} @${pos}`);
+    const back = textOffset(segs, spot.key, spot.offset);
+    assert.equal(locate(segs, back).key, spot.key, `${text} @${pos} back`);
+    assert.equal(locate(segs, back).offset, spot.offset, `${text} @${pos} back`);
+  }
+  // fields -> text offsets
+  const f = parseSegs("14/16");
+  assert.equal(textOffset(f, "1n", 1), 1);
+  assert.equal(textOffset(f, "1d", 0), 3);
+  assert.equal(textOffset(f, "1d", 2), 5);
+  const t = parseSegs("4a^2−7a");
+  assert.equal(textOffset(t, "1s", 1), 4);
+  assert.equal(textOffset(t, "2", 0), 4);
+  // editing the denominator and looking up the caret again stays inside the denominator
+  f[1].d = "165";
+  assert.equal(serialize(f), "14/165");
+  assert.equal(textOffset(f, "1d", 3), 6);
 });

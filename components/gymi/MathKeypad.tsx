@@ -2,12 +2,15 @@
 
 import { ArrowLeft, ArrowRight, Delete, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { applyKey, extraKeys, keys, scrollDelta, type KeyAction, type MathKey } from "@/lib/mathkeys";
 import { cn } from "@/lib/utils";
 
 export type KeyboardMode = "device" | "math";
 
-const keyClass = "inline-flex min-h-11 items-center justify-center rounded-xl border border-academy-line-strong bg-white text-lg font-semibold text-academy-navy active:bg-academy-mist";
+// Short screens (a small phone, [@media(max-height:600px)]): keys 40 instead of 44 px high, so that a field with a stacked
+// fraction and all keys fit in one view. Written out in full: Tailwind only finds whole class names.
+const keyClass = "inline-flex min-h-11 [@media(max-height:600px)]:min-h-10 items-center justify-center rounded-xl border border-academy-line-strong bg-white text-lg font-semibold text-academy-navy active:bg-academy-mist";
 
 /**
  * Switch "Gerätetastatur / Mathetastatur" and, in the maths mode, one key grid for the answer field in
@@ -43,13 +46,18 @@ export function MathKeypad({
   // tapped. The same pass runs when the field is focused again (it can sit anywhere after scrolling); it does nothing when
   // everything is already in place, so there is no second jump. Instant, so nothing animates under the finger.
   useLayoutEffect(() => {
-    const el = document.getElementById(fieldId);
+    // The formatted field (maths mode) or the plain input (device mode): whatever is drawn now.
+    const el = host() ?? document.getElementById(fieldId);
     if (!showKeys || !el) return;
+    // The timer strip only sticks once it has reached the top, so after a scroll its bottom (the floor) can be higher than
+    // when it was measured: place again, still before anything is painted, until nothing moves (it takes two rounds at most).
     const place = () => {
-      if (!wrap.current) return;
-      const floor = (document.querySelector("[data-check-strip]")?.getBoundingClientRect().bottom ?? 0) + 8;
-      const delta = scrollDelta(el.getBoundingClientRect().top, floor, wrap.current.getBoundingClientRect().bottom, window.innerHeight);
-      if (delta) window.scrollBy({ top: delta, behavior: "instant" });
+      for (let round = 0; round < 3 && wrap.current; round++) {
+        const floor = (document.querySelector("[data-check-strip]")?.getBoundingClientRect().bottom ?? 0) + 8;
+        const delta = scrollDelta(el.getBoundingClientRect().top, floor, wrap.current.getBoundingClientRect().bottom, window.innerHeight);
+        if (!delta) return;
+        window.scrollBy({ top: delta, behavior: "instant" });
+      }
     };
     place();
     const onFocus = () => {
@@ -57,31 +65,40 @@ export function MathKeypad({
       // The browser's own scroll to the focused field may follow the event.
       requestAnimationFrame(place);
     };
-    el.addEventListener("focus", onFocus);
-    return () => el.removeEventListener("focus", onFocus);
-  }, [showKeys, fieldId]);
+    // focusin: also when a part of a fraction or exponent is entered; click: a tap on the field that already has the focus.
+    el.addEventListener("focusin", onFocus);
+    el.addEventListener("click", onFocus);
+    return () => {
+      el.removeEventListener("focusin", onFocus);
+      el.removeEventListener("click", onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- host() only reads the DOM
+  }, [showKeys, fieldId, mode]);
 
+  /**
+   * The field is drawn the other way after a switch (plain box <-> formatted parts). The answer stays, and so does the
+   * caret: it is read as a position in the plain text, and put back in the matching part (numerator, denominator,
+   * exponent) or at the matching place in the box. All of it inside the tap, because a phone only shows or hides its
+   * keyboard for a focus change made in the gesture.
+   */
   function choose(next: KeyboardMode) {
     if (next === mode) return;
     const el = field();
-    if (el) {
-      const { selectionStart, selectionEnd } = el;
-      // Set right here, inside the tap: a phone only shows or hides its keyboard for a focus change made in the gesture.
-      el.inputMode = next === "math" ? "none" : "text";
-      if (document.activeElement === el) {
-        el.blur();
-        el.focus({ preventScroll: true });
-        el.setSelectionRange(selectionStart ?? el.value.length, selectionEnd ?? el.value.length);
-      }
+    const focused = !!el && document.activeElement === el;
+    let pos = el?.selectionStart ?? el?.value.length ?? 0;
+    if (focused && host()) {
+      const read = { text: "", pos: 0 };
+      host()!.dispatchEvent(new CustomEvent("mathfield-read", { detail: read }));
+      pos = read.pos;
     }
-    onMode(next);
-    // The field is drawn the other way after the switch (plain box <-> formatted); carry the focus over, caret at the end.
-    if (el && document.activeElement === el) {
-      requestAnimationFrame(() => {
-        const t = field();
-        t?.focus({ preventScroll: true });
-        t?.setSelectionRange(t.value.length, t.value.length);
-      });
+    flushSync(() => onMode(next));
+    if (!focused) return;
+    if (next === "math") {
+      host()?.dispatchEvent(new CustomEvent("mathfield-place", { detail: pos }));
+    } else {
+      const box = document.getElementById(fieldId) as HTMLInputElement | null;
+      box?.focus({ preventScroll: true });
+      box?.setSelectionRange(pos, pos);
     }
   }
 
@@ -94,17 +111,16 @@ export function MathKeypad({
     const edit = applyKey(before, selStart, selEnd, action);
     if (edit.value !== before) Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, edit.value);
     el.setSelectionRange(edit.start, edit.end);
-    // At the edge of a small input: left/right go to the neighbouring part; backspace in an emptied template removes it.
-    if (edit.value === before && edit.start === (el.selectionStart ?? 0) && host() && action.type !== "insert") {
-      const unchanged = edit.start === Math.min(selStart, selEnd) && edit.end === edit.start;
-      if (unchanged || action.type !== "backspace") {
-        host()!.dispatchEvent(new CustomEvent("mathfield-nav", { detail: action.type === "left" ? "prev" : action.type === "right" ? "next" : "remove" }));
-      }
+    // At the edge of a small input (nothing changed, the caret did not move): left/right go to the neighbouring part;
+    // backspace at the start of a template part removes an empty template, or lets the caret out to the left.
+    const stuck = edit.value === before && edit.start === selStart && edit.end === selEnd;
+    if (stuck && host() && action.type !== "insert") {
+      host()!.dispatchEvent(new CustomEvent("mathfield-nav", { detail: action.type === "left" ? "prev" : action.type === "right" ? "next" : "remove" }));
     }
     // The native setter skips React's value tracking, so the event below reaches the field's onChange.
     if (edit.value !== before) el.dispatchEvent(new Event("input", { bubbles: true }));
-    // Mouse or touch: the field stays the one in focus. A keyboard press stays on the key.
-    if (event.detail > 0) el.focus({ preventScroll: true });
+    // Mouse or touch: the field stays the one in focus (after an arrow it is the neighbouring part, found again).
+    if (event.detail > 0) (field() ?? el).focus({ preventScroll: true });
   }
 
   const keep = (event: React.MouseEvent) => event.preventDefault();
@@ -136,7 +152,7 @@ export function MathKeypad({
   const extra = extraKeys(kind).filter((k) => k.text !== "²");
 
   return (
-    <div ref={wrap} data-math-keys className="mt-3 space-y-2">
+    <div ref={wrap} data-math-keys className="mt-3 space-y-2 [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Tastatur für die Antwortfelder" className="inline-flex min-w-full rounded-full border border-academy-line-strong bg-academy-paper-soft p-1 sm:min-w-0 sm:flex-1">
           {(["device", "math"] as const).map((m) => (
@@ -161,7 +177,7 @@ export function MathKeypad({
               field()?.blur();
               onClose();
             }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border-2 border-academy-line-strong bg-white px-4 text-[13px] font-semibold text-academy-navy sm:w-auto"
+            className="inline-flex min-h-11 [@media(max-height:600px)]:min-h-10 w-full items-center justify-center gap-1.5 rounded-full border-2 border-academy-line-strong bg-white px-4 text-[13px] font-semibold text-academy-navy sm:w-auto"
           >
             <X className="h-4 w-4" aria-hidden />
             Schliessen
@@ -169,7 +185,7 @@ export function MathKeypad({
         )}
       </div>
       {showKeys && (
-        <div role="group" aria-label="Mathetastatur" className="grid grid-cols-4 gap-1.5">
+        <div role="group" aria-label="Mathetastatur" className="grid grid-cols-4 gap-1.5 [@media(max-height:600px)]:gap-1">
           {[7, 8, 9].map((n) => text(keys.digit(n)))}
           {control("Zeichen links vom Cursor löschen", { type: "backspace" }, <Delete className="h-5 w-5" aria-hidden />)}
           {[4, 5, 6].map((n) => text(keys.digit(n)))}

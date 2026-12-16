@@ -19,8 +19,9 @@ export type Seg =
 const sqChars: Record<string, string> = { "²": "2", "³": "3" };
 const sqBack: Record<string, string> = { "2": "²", "3": "³" };
 
-// A fraction is digits/digits that stand alone (0,5/2 and 1.5/2 stay text); an exponent is ^ or ²/³.
-const token = /(?<![\d,.])(\d+)\/(\d+)(?![\d,.])|\^([−-]?\d+)|([²³])/g;
+// A fraction is digits/digits that stand alone (0,5/2 and 1.5/2 stay text); digits/ at the very end (or /digits at the very start) is a begun fraction whose
+// other part is not typed yet; an exponent is ^ or ²/³.
+const token = /(?<![\d,.])(\d+)\/(?:(\d+)(?![\d,.])|$)|\^([−-]?\d+)|([²³])|^\/(\d+)(?![\d,.])/g;
 
 export function parseSegs(text: string): Seg[] {
   const segs: Seg[] = [];
@@ -34,9 +35,10 @@ export function parseSegs(text: string): Seg[] {
     plain += text.slice(last, m.index);
     last = m.index + m[0].length;
     flush();
-    if (m[1] !== undefined) segs.push({ t: "frac", n: m[1], d: m[2] });
+    if (m[1] !== undefined) segs.push({ t: "frac", n: m[1], d: m[2] ?? "" });
     else if (m[3] !== undefined) segs.push({ t: "sup", v: m[3], raw: "^" });
-    else segs.push({ t: "sup", v: sqChars[m[4]], raw: "sq" });
+    else if (m[4] !== undefined) segs.push({ t: "sup", v: sqChars[m[4]], raw: "sq" });
+    else segs.push({ t: "frac", n: "", d: m[5] });
   }
   plain += text.slice(last);
   flush();
@@ -88,4 +90,46 @@ export function insertTemplate(segs: Seg[], at: number, caret: number, kind: "fr
 /** Remove the template at index `at` (empty ones only are removed by backspace); its text neighbours join. */
 export function removeTemplate(segs: Seg[], at: number): Seg[] {
   return normalize(segs.filter((_, i) => i !== at));
+}
+
+// Where a caret sits when the same answer is shown as plain text and as a row of small fields.
+// `key` is the field's name in the row: "<segment index>" for text, "<i>n"/"<i>d" for numerator/denominator, "<i>s" for an exponent.
+export type Spot = { key: string; offset: number };
+
+/** Text written for one part of a template (see serialize): brackets around anything but digits. */
+const open = (s: string) => (s === "" || digits.test(s) ? 0 : 1);
+
+/** Which field, and where in it, a caret at `pos` in the plain text belongs to. */
+export function locate(segs: Seg[], pos: number): Spot {
+  let at = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    const len = serialize([s]).length;
+    if (pos <= at + len || i === segs.length - 1) {
+      if (s.t === "text") return { key: String(i), offset: Math.max(0, Math.min(s.v.length, pos - at)) };
+      if (s.t === "frac") {
+        const nEnd = at + open(s.n) + s.n.length;
+        if (pos <= nEnd + open(s.n)) return { key: `${i}n`, offset: Math.max(0, Math.min(s.n.length, pos - at - open(s.n))) };
+        const dStart = at + 2 * open(s.n) + s.n.length + 1 + open(s.d);
+        return { key: `${i}d`, offset: Math.max(0, Math.min(s.d.length, pos - dStart)) };
+      }
+      return { key: `${i}s`, offset: Math.max(0, Math.min(s.v.length, pos - at - (s.raw === "sq" ? 0 : 1))) };
+    }
+    at += len;
+  }
+  return { key: "0", offset: 0 };
+}
+
+/** The caret position in the plain text for a caret at `offset` in field `key`: the other way round of locate. */
+export function textOffset(segs: Seg[], key: string, offset: number): number {
+  const i = parseInt(key, 10);
+  const before = serialize(segs.slice(0, i)).length;
+  const s = segs[i];
+  if (!s) return serialize(segs).length;
+  if (s.t === "text") return before + offset;
+  if (s.t === "frac") {
+    if (key.endsWith("n")) return before + open(s.n) + offset;
+    return before + serialize([{ t: "frac", n: s.n, d: "" }]).length + open(s.d) + offset;
+  }
+  return before + (s.raw === "sq" ? Math.min(offset, 1) : 1 + offset);
 }

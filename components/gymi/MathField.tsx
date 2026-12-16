@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { insertTemplate, parseSegs, removeTemplate, serialize, type Seg } from "@/lib/mathfield";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { insertTemplate, locate, parseSegs, removeTemplate, serialize, textOffset, type Seg } from "@/lib/mathfield";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,18 +27,20 @@ export function MathField({
 }) {
   const host = useRef<HTMLSpanElement>(null);
   const [segs, setSegs] = useState<Seg[]>(() => parseSegs(value));
-  const focusNext = useRef<string | null>(null);
+  const focusNext = useRef<{ key: string; caret: number } | null>(null);
 
   // The answer changed from outside (device keyboard, new attempt): show it again from the text.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- re-reading the stored text is the point
     if (value !== serialize(segs)) setSegs(parseSegs(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only an outside change of the text matters
   }, [value]);
 
   useEffect(() => {
     if (!focusNext.current) return;
-    host.current?.querySelector<HTMLInputElement>(`[data-seg="${focusNext.current}"]`)?.focus({ preventScroll: true });
+    const { key, caret } = focusNext.current;
+    const to = host.current?.querySelector<HTMLInputElement>(`[data-seg="${key}"]`);
+    to?.focus({ preventScroll: true });
+    to?.setSelectionRange(caret, caret);
     focusNext.current = null;
   });
 
@@ -59,17 +61,21 @@ export function MathField({
     to.setSelectionRange(end, end);
   }
 
+  /** Backspace at the start of a part of a template: an empty template goes, one with content only lets the caret out to the left. */
   function remove() {
     const key = current()?.dataset.seg ?? "";
     const i = parseInt(key, 10);
-    if (segs[i]?.t === "text" || Number.isNaN(i)) return;
+    const s = segs[i];
+    if (!s || s.t === "text") return;
+    if ((s.t === "frac" && (s.n !== "" || s.d !== "")) || (s.t === "sup" && s.v !== "")) return move(-1);
     const prev = segs[i - 1];
-    focusNext.current = String(i - 1);
+    focusNext.current = { key: String(i - 1), caret: prev?.t === "text" ? prev.v.length : 0 };
     if (prev?.t === "text") host.current!.dataset.last = String(i - 1);
     commit(removeTemplate(segs, i));
   }
 
-  useEffect(() => {
+  // Layout effect: the keypad asks right after switching the keyboard, inside the same tap.
+  useLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
     const onTemplate = (e: Event) => {
@@ -83,7 +89,7 @@ export function MathField({
         caret = 0;
       }
       const next = insertTemplate(segs, i, caret, kind);
-      focusNext.current = `${i + 1}${kind === "frac" ? "n" : "s"}`;
+      focusNext.current = { key: `${i + 1}${kind === "frac" ? "n" : "s"}`, caret: 0 };
       commit(next);
     };
     const onNav = (e: Event) => {
@@ -91,9 +97,26 @@ export function MathField({
       if (what === "remove") remove();
       else move(what === "next" ? 1 : -1);
     };
+    // Keyboard switch: the keypad reads the caret as a position in the plain text, and puts one back after the switch.
+    const onRead = (e: Event) => {
+      const out = (e as CustomEvent<{ text: string; pos: number }>).detail;
+      const input = current();
+      out.text = serialize(segs);
+      out.pos = input ? textOffset(segs, input.dataset.seg ?? "0", input.selectionStart ?? input.value.length) : out.text.length;
+    };
+    const onPlace = (e: Event) => {
+      const spot = locate(segs, (e as CustomEvent<number>).detail);
+      const to = el.querySelector<HTMLInputElement>(`[data-seg="${spot.key}"]`);
+      to?.focus({ preventScroll: true });
+      to?.setSelectionRange(spot.offset, spot.offset);
+    };
     el.addEventListener("mathfield-template", onTemplate);
     el.addEventListener("mathfield-nav", onNav);
+    el.addEventListener("mathfield-read", onRead);
+    el.addEventListener("mathfield-place", onPlace);
     return () => {
+      el.removeEventListener("mathfield-read", onRead);
+      el.removeEventListener("mathfield-place", onPlace);
       el.removeEventListener("mathfield-template", onTemplate);
       el.removeEventListener("mathfield-nav", onNav);
     };
@@ -105,7 +128,7 @@ export function MathField({
     const el = e.currentTarget;
     const atStart = el.selectionStart === 0 && el.selectionEnd === 0;
     const atEnd = el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
-    if (e.key === "Backspace" && atStart && el.value === "" && !/^\d+$/.test(el.dataset.seg ?? "")) {
+    if (e.key === "Backspace" && atStart && !/^\d+$/.test(el.dataset.seg ?? "")) {
       e.preventDefault();
       remove();
     } else if (e.key === "ArrowLeft" && atStart) {
@@ -118,7 +141,7 @@ export function MathField({
   }
 
   const box = (extra?: string) =>
-    cn("rounded-md border bg-white text-center text-base text-academy-navy outline-none focus:border-[color:var(--brand)] focus:ring-2 focus:ring-[color:var(--brand)]/30", extra);
+    cn("h-8 rounded-md border bg-white text-center text-base text-academy-navy outline-none focus:border-[color:var(--brand)] focus:ring-2 focus:ring-[color:var(--brand)]/30", extra);
   const input = (seg: string, v: string, set: (v: string) => void, label: string, opts: { cls?: string; first?: boolean } = {}) => (
     <input
       key={seg}
@@ -142,8 +165,15 @@ export function MathField({
     />
   );
 
+  // min-h-20 is the height of a stacked fraction: adding one must not move the keys below.
   return (
-    <span ref={host} data-mathfield={id} data-last="0" className="inline-flex min-h-12 max-w-full flex-wrap items-center gap-0.5 rounded-xl border border-academy-line-strong bg-white px-2 py-1">
+    <span
+      ref={host}
+      data-mathfield={id}
+      data-last="0"
+      onClick={(e) => e.target === e.currentTarget && current()?.focus({ preventScroll: true })}
+      className="inline-flex min-h-20 max-w-full flex-wrap items-center gap-0.5 rounded-xl border border-academy-line-strong bg-white px-2 py-1"
+    >
       {segs.map((s, i) => {
         if (s.t === "text") return input(String(i), s.v, (v) => setText(i, { v }), "Text", { first: i === 0 });
         if (s.t === "frac") {
