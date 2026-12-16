@@ -1,4 +1,4 @@
-import { Actions, Block, Cards, PageShell } from "@/components/gymi/blocks";
+import { Block, Cards, CheckActions, PageShell } from "@/components/gymi/blocks";
 import { mathCheckEntry, mathCheckStart } from "@/config/gymi";
 import { minutes, tasks, topics, type Level } from "@/data/mathcheck";
 import { topicLabelsEn } from "@/data/mathcheck-en";
@@ -35,10 +35,10 @@ export default async function Page({ params }: Props) {
         title="Gymnasium maths check"
         lead={<p>Free and without an account: {tasks.langgymnasium.length} tasks each for the Langgymnasium or the Kurzgymnasium, instant marking by topic and a worked solution for every task. Choose your exam. The check itself is in German.</p>}
         actions={
-          <Actions
-            items={[
-              { label: "Maths check for the Langgymnasium", href: lang.href, primary: true },
-              { label: "Maths check for the Kurzgymnasium", href: kurz.href, primary: true },
+          <CheckActions
+            checks={[
+              { label: "Maths check for the Langgymnasium", href: lang.href, external: lang.external, hint: "For students in their 6th year of primary school." },
+              { label: "Maths check for the Kurzgymnasium", href: kurz.href, external: kurz.external, hint: "For students in their 2nd or 3rd year of secondary school." },
             ]}
           />
         }
@@ -80,10 +80,10 @@ export default async function Page({ params }: Props) {
       title="Gymi-Mathe-Check"
       lead={<p>Kostenlos und ohne Anmeldung: je {tasks.langgymnasium.length} Aufgaben fürs Lang- oder Kurzgymnasium, direkte Auswertung nach Themen und ein Lösungsweg zu jeder Aufgabe. Wähle deine Prüfung.</p>}
       actions={
-        <Actions
-          items={[
-            { label: "Mathe-Check fürs Langgymnasium starten", href: lang.href, primary: true },
-            { label: "Mathe-Check fürs Kurzgymnasium starten", href: kurz.href, primary: true },
+        <CheckActions
+          checks={[
+            { label: "Mathe-Check fürs Langgymnasium starten", href: lang.href, external: lang.external, hint: "Für Kinder in der 6. Primarklasse." },
+            { label: "Mathe-Check fürs Kurzgymnasium starten", href: kurz.href, external: kurz.external, hint: "Für Jugendliche in der 2. oder 3. Sekundarklasse." },
           ]}
         />
       }

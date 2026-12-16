@@ -43,7 +43,7 @@ export function PageShell({
     <main id="inhalt" className="flex-1">
       <JsonLd data={breadcrumbJsonLd(trail)} />
       <div className="border-b border-academy-line bg-academy-paper-soft">
-        <Container className="max-w-4xl py-5 sm:py-12">
+        <Container className="py-6 sm:py-12">
           <nav aria-label={en ? "Breadcrumb" : "Brotkrumen"}>
             <ol className="flex flex-wrap gap-x-2 gap-y-1 text-[13px] text-academy-slate">
               {trail.map((crumb, i) => (
@@ -63,12 +63,14 @@ export function PageShell({
             </ol>
           </nav>
           {eyebrow && <p className="text-meta-brand mt-4 sm:mt-6">{eyebrow}</p>}
-          <h1 className="text-display mt-3 hyphens-auto break-words text-academy-navy">{title}</h1>
+          <h1 className="text-display mt-3 max-w-3xl hyphens-auto break-words text-academy-navy">{title}</h1>
           <div className="text-lead mt-4 max-w-2xl">{lead}</div>
-          {actions && <div className="mt-7">{actions}</div>}
+          {actions && <div className="mt-6 sm:mt-8">{actions}</div>}
         </Container>
       </div>
-      <Container className="max-w-4xl space-y-12 py-10 sm:py-14">{children}</Container>
+      <Container className="py-10 sm:py-14">
+        <div className="max-w-4xl space-y-12">{children}</div>
+      </Container>
     </main>
   );
 }
@@ -109,6 +111,29 @@ export function Actions({
           {item.label}
         </Button>
       ))}
+    </div>
+  );
+}
+
+export type Check = { label: string; href: string; external?: boolean; hint: string };
+
+/** The two check buttons, each with a one-line note on who it is for; an optional second action waits below, set apart. */
+export function CheckActions({ checks, other }: { checks: Check[]; other?: { label: string; href: string } }) {
+  return (
+    <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
+        {checks.map((c) => (
+          <div key={c.href} className="flex flex-col gap-1.5">
+            <Button href={c.href} external={c.external} variant="accent" size="lg" className="text-center">{c.label}</Button>
+            <p className="px-2 text-center text-sm text-academy-slate">{c.hint}</p>
+          </div>
+        ))}
+      </div>
+      {other && (
+        <div className="mt-5 border-t border-academy-line pt-5">
+          <Actions items={[other]} />
+        </div>
+      )}
     </div>
   );
 }

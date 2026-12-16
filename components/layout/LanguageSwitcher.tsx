@@ -56,7 +56,7 @@ export function LanguageSwitcher({
             key={l}
             href={href}
             className={cn(
-              "rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors",
+              "inline-flex min-h-10 min-w-11 items-center justify-center rounded-full px-3.5 text-xs font-semibold uppercase tracking-wide transition-colors",
               active
                 ? "bg-fill-brand-deep text-on-brand"
                 : "text-academy-slate hover:text-academy-navy",

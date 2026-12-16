@@ -14,9 +14,12 @@ export function StimmenSection({ locale }: { locale: Locale }) {
   return (
     <section id="stimmen" aria-labelledby="stimmen-titel" className="scroll-mt-24 border-b border-academy-line bg-academy-paper-soft py-10 sm:py-14">
       <Container>
-        <h2 id="stimmen-titel" className="text-heading text-academy-navy">{t.title}</h2>
-        <p className="text-body mt-2">{t.origin}</p>
-        <ul className="mt-6 grid max-w-3xl gap-4 md:grid-cols-2">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+        <div>
+          <h2 id="stimmen-titel" className="text-heading text-academy-navy">{t.title}</h2>
+          <p className="text-body mt-2">{t.origin}</p>
+        </div>
+        <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:mt-0">
           {stimmen.map((s) => {
             const translated = locale === "en" && s.english;
             return (
@@ -39,6 +42,7 @@ export function StimmenSection({ locale }: { locale: Locale }) {
             );
           })}
         </ul>
+        </div>
       </Container>
     </section>
   );

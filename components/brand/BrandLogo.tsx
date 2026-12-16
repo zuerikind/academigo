@@ -35,6 +35,28 @@ function LogoTile({
   );
 }
 
+/**
+ * logo-full.png is a 1024 px square with the mark in its middle third, so at header size it shrank to a speck.
+ * Show only the mark and the word (480 x 290 px of the file), keeping the file and its look as they are.
+ */
+function LogoCrop({ className, priority }: { className?: string; priority?: boolean }) {
+  return (
+    <span className={cn("relative block aspect-[480/290] overflow-hidden", className)}>
+      <Image
+        src={brandAssetPaths.full}
+        alt=""
+        width={1024}
+        height={1024}
+        unoptimized
+        priority={priority}
+        className="absolute max-w-none"
+        style={{ width: "213.33%", left: "-54.17%", top: "-91.38%" }}
+        aria-hidden
+      />
+    </span>
+  );
+}
+
 type BrandLogoProps = {
   brandName: string;
   variant: "header" | "footer";
@@ -52,16 +74,7 @@ export function BrandLogo({
     return (
       <div className={cn("inline-block max-w-full", className)}>
         <LogoTile size="xl">
-          <Image
-            src={brandAssetPaths.full}
-            alt=""
-            width={220}
-            height={140}
-            unoptimized
-            priority={priority}
-            className="h-[7.5rem] w-auto max-w-[min(220px,100%)] object-contain"
-            aria-hidden
-          />
+          <LogoCrop priority={priority} className="h-[5.5rem]" />
         </LogoTile>
         <span className="sr-only">{brandName}</span>
       </div>
@@ -73,16 +86,7 @@ export function BrandLogo({
       className={cn("inline-flex items-center", className)}
       aria-label={brandName}
     >
-      <Image
-        src={brandAssetPaths.full}
-        alt=""
-        width={220}
-        height={88}
-        unoptimized
-        priority={priority}
-        className="h-10 w-auto max-w-[180px] object-contain object-left sm:h-11 sm:max-w-[200px] md:h-12 md:max-w-[220px]"
-        aria-hidden
-      />
+      <LogoCrop priority={priority} className="h-[3.25rem] sm:h-14" />
       <span className="sr-only">{brandName}</span>
     </span>
   );
