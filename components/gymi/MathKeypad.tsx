@@ -152,7 +152,7 @@ export function MathKeypad({
   const extra = extraKeys(kind).filter((k) => k.text !== "²");
 
   return (
-    <div ref={wrap} data-math-keys className="mt-3 space-y-2 [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:space-y-1.5">
+    <div ref={wrap} data-math-keys className="mt-3 space-y-2 sm:max-w-sm [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Tastatur für die Antwortfelder" className="inline-flex min-w-full rounded-full border border-academy-line-strong bg-academy-paper-soft p-1 sm:min-w-0 sm:flex-1">
           {(["device", "math"] as const).map((m) => (

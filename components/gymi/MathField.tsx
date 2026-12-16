@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { insertTemplate, locate, parseSegs, removeTemplate, serialize, textOffset, type Seg } from "@/lib/mathfield";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +142,7 @@ export function MathField({
 
   const box = (extra?: string) =>
     cn("h-8 rounded-md border bg-white text-center text-base text-academy-navy outline-none focus:border-[color:var(--brand)] focus:ring-2 focus:ring-[color:var(--brand)]/30", extra);
-  const input = (seg: string, v: string, set: (v: string) => void, label: string, opts: { cls?: string; first?: boolean } = {}) => (
+  const input = (seg: string, v: string, set: (v: string) => void, label: string, opts: { cls?: string; first?: boolean; width?: string; plain?: boolean } = {}) => (
     <input
       key={seg}
       id={opts.first ? id : undefined}
@@ -160,10 +160,52 @@ export function MathField({
         host.current!.dataset.last = seg;
         onFocusField();
       }}
-      style={{ width: `${Math.max(v.length + 1, opts.first && segs.length === 1 ? 9 : 2.5)}ch` }}
-      className={cn(box(v === "" && !opts.first ? "border-dashed border-[color:var(--brand)]/60" : "border-transparent"), opts.cls)}
+      style={{ width: opts.width ?? `${Math.max(v.length + 1, opts.first && segs.length === 1 ? 9 : 2.5)}ch` }}
+      className={cn(box(v === "" && !opts.first && !opts.plain ? "border-dashed border-[color:var(--brand)]/60" : "border-transparent"), opts.cls)}
     />
   );
+
+  const textPart = (i: number, v: string) => {
+    // The base of an exponent ends right where the exponent begins: no padding or spare width between them.
+    const afterFrac = v === "" && segs[i - 1]?.t === "frac";
+    const base = segs[i + 1]?.t === "sup" && (v !== "" || afterFrac);
+    return input(String(i), v, (next) => setText(i, { v: next }), "Text", {
+      first: i === 0,
+      ...(base && { cls: "!px-0 !text-right", width: v ? `calc(${v.length}ch + 4px)` : "0.5ch", plain: true }),
+    });
+  };
+  const nodes = segs.map((s, i) => {
+    if (s.t === "text") return textPart(i, s.v);
+    if (s.t === "frac") {
+      return (
+        <span key={i} role="group" aria-label="Bruch" className="mx-1 inline-flex flex-col items-center">
+          {input(`${i}n`, s.n, (n) => setText(i, { n }), "Zähler", { cls: "px-1" })}
+          <span className="my-0.5 h-0.5 w-full bg-academy-navy" aria-hidden />
+          {input(`${i}d`, s.d, (d) => setText(i, { d }), "Nenner", { cls: "px-1" })}
+        </span>
+      );
+    }
+    return (
+      <span key={i} role="group" aria-label="Hochzahl" className="relative -top-3 inline-flex">
+        {input(`${i}s`, s.v, (v) => setText(i, { v, raw: "^" }), "Hochzahl", { cls: "!h-6 !px-0 !text-sm", width: `calc(${Math.max(s.v.length, 1)}ch + 8px)` })}
+      </span>
+    );
+  });
+  // Base and exponent stay on one line. Grouped by the kind of the parts only, so typing never re-creates an input.
+  const row: ReactNode[] = [];
+  for (let i = 0; i < segs.length; ) {
+    const size = segs[i + 1]?.t === "sup" ? 2 : segs[i].t === "frac" && segs[i + 2]?.t === "sup" ? 3 : 1;
+    row.push(
+      size === 1 ? (
+        nodes[i]
+      ) : (
+        <span key={`g${i}`} data-power className="inline-flex max-w-full flex-nowrap items-center">
+          {nodes.slice(i, i + size)}
+        </span>
+      ),
+    );
+    i += size;
+  }
 
   // min-h-20 is the height of a stacked fraction: adding one must not move the keys below.
   return (
@@ -174,23 +216,7 @@ export function MathField({
       onClick={(e) => e.target === e.currentTarget && current()?.focus({ preventScroll: true })}
       className="inline-flex min-h-20 max-w-full flex-wrap items-center gap-0.5 rounded-xl border border-academy-line-strong bg-white px-2 py-1"
     >
-      {segs.map((s, i) => {
-        if (s.t === "text") return input(String(i), s.v, (v) => setText(i, { v }), "Text", { first: i === 0 });
-        if (s.t === "frac") {
-          return (
-            <span key={i} role="group" aria-label="Bruch" className="mx-1 inline-flex flex-col items-center">
-              {input(`${i}n`, s.n, (n) => setText(i, { n }), "Zähler", { cls: "px-1" })}
-              <span className="my-0.5 h-0.5 w-full bg-academy-navy" aria-hidden />
-              {input(`${i}d`, s.d, (d) => setText(i, { d }), "Nenner", { cls: "px-1" })}
-            </span>
-          );
-        }
-        return (
-          <span key={i} role="group" aria-label="Hochzahl" className="inline-flex -translate-y-2.5 self-start">
-            {input(`${i}s`, s.v, (v) => setText(i, { v, raw: "^" }), "Hochzahl", { cls: "!text-xs px-0.5" })}
-          </span>
-        );
-      })}
+      {row}
     </span>
   );
 }

@@ -5,7 +5,9 @@
  *  2. From there to the evaluation, with templates: stacked fraction (7/8, change the denominator, move between the
  *     parts, delete), exponent (add, delete, remove), switching to the device keyboard and back with the answer and
  *     the caret kept (numerator, denominator, exponent), a begun entry, and the marking of the result.
- * Both levels, Chromium and WebKit, 320x568 and 390x844. Not part of `npm test` (needs Playwright and a running site):
+ *  3. 5, exponent key, 4: the device keyboard shows 5^4, the field shows the 4 directly at the top right of the 5, caret and
+ *     insert position are kept, base and exponent stay on one line; 7/8 is stacked; the keypad stays compact on a laptop.
+ * Both levels, Chromium and WebKit, 320x568 and 390x844 (part 3 also 1366x768 with a mouse). Not part of `npm test` (needs Playwright and a running site):
  *   node tests/e2e/mathkeypad-open.mjs http://localhost:3000 [chromium|webkit]
  * Skips quietly when Playwright is not installed. No waits between opening and tapping.
  */
@@ -218,6 +220,56 @@ async function flow(p, level, tag) {
   ok(/Noch nicht richtig$/.test(bp), `${tag}: a begun entry (5/) is marked as before: not right yet`, bp);
 }
 
+async function power(p, tag, touch) {
+  await p.goto(`${base}/de/gymi-mathe-check/langgymnasium`, { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: "Check starten" }).click();
+  await p.waitForSelector("#check-timer");
+  // A person's pace: two quick touches are a double tap to WebKit, and the page may still be placing itself.
+  const press = async (locator) => { await p.waitForTimeout(350); await (touch ? locator.tap() : locator.click()); };
+  const key = (name) => press(p.locator(keySel(name)));
+  const mode = (name) => press(p.getByRole("button", { name, exact: true }));
+  const boxes = (id) => p.evaluate((id) => Object.fromEntries([...document.querySelectorAll(`[data-mathfield="${id}"] input`)].map((i) => { const r = i.getBoundingClientRect(); return [i.dataset.seg, { left: r.left, right: r.right, top: r.top, bottom: r.bottom }]; })), id);
+  const raised = (b, e) => e.left - b.right >= -1 && e.left - b.right <= 2 && e.top < b.top && e.bottom > b.top && e.bottom < b.bottom;
+
+  await press(p.locator("#l1"));
+  await mode("Mathetastatur");
+  await press(p.locator("#l1"));
+  await key("Ziffer 5");
+  await key(SUP);
+  await key("Ziffer 4");
+  let w = await where(p), b = await boxes("l1");
+  ok(eq(await parts(p, "l1"), { 0: "5", "1s": "4", 2: "" }) && w.seg === "1s" && w.at === 1, `${tag}: 5, exponent, 4 in the maths field, caret behind the 4`, JSON.stringify([await parts(p, "l1"), w]));
+  ok(raised(b["0"], b["1s"]), `${tag}: the 4 sits directly at the top right of the 5`, JSON.stringify(b));
+  await mode("Gerätetastatur");
+  w = await where(p);
+  ok(w.id === "l1" && w.value === "5^4" && w.at === 3, `${tag}: the device keyboard shows 5^4, caret behind the 4`, JSON.stringify(w));
+  await mode("Mathetastatur");
+  w = await where(p);
+  ok(w.seg === "1s" && w.at === 1, `${tag}: back: caret in the exponent`, JSON.stringify(w));
+  await key("Ziffer 3");
+  ok(eq(await parts(p, "l1"), { 0: "5", "1s": "43", 2: "" }), `${tag}: the next digit goes into the exponent behind the 4`, JSON.stringify(await parts(p, "l1")));
+
+  // 7/8 stacked
+  await press(p.locator("#l2"));
+  await key(FRAC);
+  await key("Ziffer 7");
+  await key(RIGHT);
+  await key("Ziffer 8");
+  b = await boxes("l2");
+  ok(b["1n"].bottom <= b["1d"].top && Math.abs(b["1n"].left - b["1d"].left) <= 2, `${tag}: 7 stacked above 8`, JSON.stringify(b));
+  const width = await p.evaluate(() => document.querySelector("[data-math-keys]").getBoundingClientRect().width);
+  ok(width <= 385, `${tag}: compact keypad`, `${Math.round(width)} px`);
+
+  // a long base wraps together with its exponent
+  await mode("Gerätetastatur");
+  await p.locator("#l3").fill("123+456+78^2");
+  await press(p.locator("#l3"));
+  await mode("Mathetastatur");
+  b = await boxes("l3");
+  ok(raised(b["0"], b["1s"]), `${tag}: a long base stays on the line of its exponent`, JSON.stringify(b));
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: no sideways page overflow`);
+}
+
 for (const [typeName, type] of [["chromium", pw.chromium], ["webkit", pw.webkit]].filter(([n]) => !process.argv[3] || process.argv[3] === n)) {
   let browser;
   try { browser = await type.launch(); } catch (e) { console.log("SKIP", typeName, e.message.split("\n")[0]); continue; }
@@ -255,6 +307,11 @@ for (const [typeName, type] of [["chromium", pw.chromium], ["webkit", pw.webkit]
       await flow(p, level, tag);
       await c.close();
     }
+  }
+  for (const [w, h, touch] of [[320, 568, true], [390, 844, true], [1366, 768, false]]) {
+    const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
+    await power(await c.newPage(), `${typeName} ${w}x${h}`, touch);
+    await c.close();
   }
   await browser.close();
 }
