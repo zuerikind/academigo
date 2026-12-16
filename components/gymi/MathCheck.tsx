@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { AnimatedRadialChart } from "@/components/gymi/AnimatedRadialChart";
 import { Countdown } from "@/components/gymi/Countdown";
 import { Figure } from "@/components/gymi/Figure";
+import { MathField } from "@/components/gymi/MathField";
 import { MathKeypad, type KeyboardMode } from "@/components/gymi/MathKeypad";
 import { MathetogoTeaser } from "@/components/gymi/MathetogoTeaser";
 import { Rich } from "@/components/gymi/Rich";
@@ -119,21 +120,35 @@ export function MathCheck({ level }: { level: Level }) {
                 {task.figure && <Figure name={task.figure} />}
                 <span className="mt-3 flex flex-wrap items-center gap-3">
                   {task.prefix && <span className="text-sm">{task.prefix}</span>}
+                  {keyboard.mode === "math" ? (
+                    <MathField
+                      id={task.id}
+                      value={answers[task.id] ?? ""}
+                      onChange={(text) => {
+                        setEmptyWarning(false);
+                        setRun((r) => ({ ...r, answers: { ...r.answers, [task.id]: text } }));
+                      }}
+                      onFocusField={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
+                      describedBy={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
+                      placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
+                    />
+                  ) : (
                   <input
-                    id={task.id}
-                    type="text"
-                    autoComplete="off"
-                    inputMode={keyboard.mode === "math" ? "none" : "text"}
-                    onFocus={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
-                    value={answers[task.id] ?? ""}
-                    onChange={(e) => {
-                      setEmptyWarning(false);
-                      setRun({ ...run, answers: { ...answers, [task.id]: e.target.value } });
-                    }}
-                    aria-describedby={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
-                    className="w-40 max-w-full rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
-                    placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
-                  />
+                      id={task.id}
+                      type="text"
+                      autoComplete="off"
+                      inputMode="text"
+                      onFocus={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
+                      value={answers[task.id] ?? ""}
+                      onChange={(e) => {
+                        setEmptyWarning(false);
+                        setRun({ ...run, answers: { ...answers, [task.id]: e.target.value } });
+                      }}
+                      aria-describedby={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
+                      className="w-40 max-w-full rounded-xl border border-academy-line-strong bg-white px-3.5 py-3 text-base text-academy-navy"
+                      placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
+                    />
+                  )}
                   {task.unit && <span className="text-sm">{task.unit}</span>}
                 </span>
                 {(task.kind === "term" || task.kind === "fraction") && (

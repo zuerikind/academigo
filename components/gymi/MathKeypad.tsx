@@ -30,7 +30,13 @@ export function MathKeypad({
   onClose: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const field = () => document.getElementById(fieldId) as HTMLInputElement | null;
+  // The input keys edit: in the maths mode the small input of the formatted field that was used last.
+  const host = () => document.querySelector<HTMLElement>(`[data-mathfield="${fieldId}"]`);
+  const field = () => {
+    const h = host();
+    if (h) return h.querySelector<HTMLInputElement>(`[data-seg="${h.dataset.last}"]`) ?? h.querySelector<HTMLInputElement>("[data-seg]");
+    return document.getElementById(fieldId) as HTMLInputElement | null;
+  };
   const showKeys = mode === "math" && open;
 
   // Keep the field and its keys in view: one placement before the keys are painted, so they never move once they can be
@@ -69,15 +75,32 @@ export function MathKeypad({
       }
     }
     onMode(next);
+    // The field is drawn the other way after the switch (plain box <-> formatted); carry the focus over, caret at the end.
+    if (el && document.activeElement === el) {
+      requestAnimationFrame(() => {
+        const t = field();
+        t?.focus({ preventScroll: true });
+        t?.setSelectionRange(t.value.length, t.value.length);
+      });
+    }
   }
 
   function press(event: React.MouseEvent, action: KeyAction) {
     const el = field();
     if (!el) return;
     const before = el.value;
-    const edit = applyKey(before, el.selectionStart ?? before.length, el.selectionEnd ?? before.length, action);
+    const selStart = el.selectionStart ?? before.length;
+    const selEnd = el.selectionEnd ?? before.length;
+    const edit = applyKey(before, selStart, selEnd, action);
     if (edit.value !== before) Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, edit.value);
     el.setSelectionRange(edit.start, edit.end);
+    // At the edge of a small input: left/right go to the neighbouring part; backspace in an emptied template removes it.
+    if (edit.value === before && edit.start === (el.selectionStart ?? 0) && host() && action.type !== "insert") {
+      const unchanged = edit.start === Math.min(selStart, selEnd) && edit.end === edit.start;
+      if (unchanged || action.type !== "backspace") {
+        host()!.dispatchEvent(new CustomEvent("mathfield-nav", { detail: action.type === "left" ? "prev" : action.type === "right" ? "next" : "remove" }));
+      }
+    }
     // The native setter skips React's value tracking, so the event below reaches the field's onChange.
     if (edit.value !== before) el.dispatchEvent(new Event("input", { bubbles: true }));
     // Mouse or touch: the field stays the one in focus. A keyboard press stays on the key.
@@ -95,7 +118,22 @@ export function MathKeypad({
       {icon}
     </button>
   );
-  const extra = extraKeys(kind);
+  const template = (kind: "frac" | "sup", name: string, label: React.ReactNode) => (
+    <button
+      type="button"
+      aria-label={name}
+      onMouseDown={keep}
+      onClick={(e) => {
+        host()?.dispatchEvent(new CustomEvent("mathfield-template", { detail: kind }));
+        if (e.detail > 0) field()?.focus({ preventScroll: true });
+      }}
+      className={cn(keyClass, "text-ink-brand-deep")}
+    >
+      {label}
+    </button>
+  );
+  // Fraction bar and ² are the template keys here; the rest of the extras follow the answer shape.
+  const extra = extraKeys(kind).filter((k) => k.text !== "²");
 
   return (
     <div ref={wrap} data-math-keys className="mt-3 space-y-2">
@@ -135,13 +173,22 @@ export function MathKeypad({
           {[7, 8, 9].map((n) => text(keys.digit(n)))}
           {control("Zeichen links vom Cursor löschen", { type: "backspace" }, <Delete className="h-5 w-5" aria-hidden />)}
           {[4, 5, 6].map((n) => text(keys.digit(n)))}
-          {text(keys.fraction)}
+          {template(
+            "frac",
+            "Bruch, Vorlage mit Zähler und Nenner",
+            <span aria-hidden className="inline-flex flex-col items-center text-[11px] leading-none">
+              <span className="rounded-[2px] border border-dashed border-current px-1">□</span>
+              <span className="my-0.5 h-px w-full bg-current" />
+              <span className="rounded-[2px] border border-dashed border-current px-1">□</span>
+            </span>,
+          )}
           {[1, 2, 3].map((n) => text(keys.digit(n)))}
           {text(keys.minus)}
           {text(keys.digit(0))}
           {text(keys.comma)}
           {control("Cursor nach links", { type: "left" }, <ArrowLeft className="h-5 w-5" aria-hidden />)}
           {control("Cursor nach rechts", { type: "right" }, <ArrowRight className="h-5 w-5" aria-hidden />)}
+          {template("sup", "Hochzahl, Vorlage mit hochgestelltem Feld", <span aria-hidden>xⁿ</span>)}
           {extra.map(text)}
         </div>
       )}
