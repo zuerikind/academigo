@@ -135,6 +135,7 @@ export function MathCheck({ level }: { level: Level }) {
                         setRun((r) => ({ ...r, answers: { ...r.answers, [task.id]: text } }));
                       }}
                       onFocusField={() => setKeyboard((k) => ({ ...k, open: true, last: task.id }))}
+                      onLoadError={() => setKeyboard((k) => ({ ...k, mode: "device" }))}
                       describedBy={formatHint(task, answers[task.id] ?? "") ? `${task.id}-hint` : undefined}
                       placeholder={task.kind ? placeholders[task.kind] : "Antwort"}
                     />

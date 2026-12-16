@@ -191,6 +191,24 @@ async function run(p, level, tag, touch) {
   ok(!(await p.evaluate(() => document.body.textContent.includes("¤"))), `${tag}: no caret mark in the evaluation`);
 }
 
+// MathLive cannot be downloaded: the device keyboard comes back with the answer, also on a second try.
+async function loadFails(p, tag) {
+  await p.route("**/*.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    return body.length > 200000 && body.includes("MathfieldElement") ? route.abort() : route.fulfill({ response, body });
+  });
+  await p.goto(`${base}/de/gymi-mathe-check/langgymnasium`, { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: "Check starten" }).click();
+  await p.locator("#l1").fill("12");
+  await p.getByRole("button", { name: "Mathetastatur", exact: true }).click();
+  await p.waitForTimeout(1500);
+  ok((await p.locator("input#l1").count()) === 1 && (await p.locator("#l1").inputValue()) === "12", `${tag}: MathLive blocked: device field with its answer stays`);
+  await p.getByRole("button", { name: "Mathetastatur", exact: true }).click();
+  await p.waitForTimeout(500);
+  ok((await p.locator("input#l1").inputValue()) === "12", `${tag}: second try falls back again, answer kept`);
+}
+
 for (const [typeName, type] of [["chromium", pw.chromium], ["webkit", pw.webkit]].filter(([n]) => !process.argv[3] || process.argv[3] === n)) {
   let browser;
   try { browser = await type.launch(); } catch (e) { console.log("SKIP", typeName, e.message.split("\n")[0]); continue; }
@@ -207,6 +225,9 @@ for (const [typeName, type] of [["chromium", pw.chromium], ["webkit", pw.webkit]
       await c.close();
     }
   }
+  const p = await browser.newPage();
+  p.setDefaultTimeout(10000);
+  try { await loadFails(p, typeName); } catch (e) { ok(false, `${typeName} load failure: aborted`, e.message.split("\n")[0]); }
   await browser.close();
 }
 console.log("FAILS", fails);

@@ -17,6 +17,9 @@ export function loadMathLive(): Promise<void> {
     MathfieldElement.fontsDirectory = null; // fonts come with the stylesheet above
     MathfieldElement.soundsDirectory = null;
     Field = MathfieldElement;
+  }).catch((error) => {
+    loading = undefined; // no cached failure here; the bundler may still keep its own until a reload
+    throw error;
   }));
 }
 
@@ -86,6 +89,7 @@ export function MathLiveField({
   value,
   onChange,
   onFocusField,
+  onLoadError,
   describedBy,
   label,
   placeholder,
@@ -94,15 +98,16 @@ export function MathLiveField({
   value: string;
   onChange: (text: string) => void;
   onFocusField: () => void;
+  onLoadError: () => void;
   describedBy?: string;
   label: string;
   placeholder: string;
 }) {
   const host = useRef<HTMLSpanElement>(null);
   const field = useRef<MathfieldElement | null>(null);
-  const props = useRef({ value, onChange, onFocusField });
+  const props = useRef({ value, onChange, onFocusField, onLoadError, describedBy });
   useLayoutEffect(() => {
-    props.current = { value, onChange, onFocusField };
+    props.current = { value, onChange, onFocusField, onLoadError, describedBy };
   });
 
   // Layout effect: with MathLive already loaded the field exists inside the tap that switched the keyboard.
@@ -113,7 +118,7 @@ export function MathLiveField({
       const mf = create();
       mf.id = id;
       mf.setAttribute("aria-label", label);
-      if (describedBy) mf.setAttribute("aria-describedby", describedBy);
+      if (props.current.describedBy) mf.setAttribute("aria-describedby", props.current.describedBy);
       host.current.append(mf);
       configure(mf);
       mf.placeholder = `\\text{${placeholder.replace(/\^/g, "\\^{}")}}`;
@@ -153,7 +158,7 @@ export function MathLiveField({
       field.current = mf;
     };
     if (Field) mount();
-    else loadMathLive().then(mount, () => {});
+    else loadMathLive().then(mount, () => !gone && props.current.onLoadError());
     return () => {
       gone = true;
       field.current?.remove();
@@ -161,6 +166,12 @@ export function MathLiveField({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one field per task; texts do not change during an attempt
   }, [id]);
+
+  // The format hint comes and goes with what is typed.
+  useEffect(() => {
+    if (describedBy) field.current?.setAttribute("aria-describedby", describedBy);
+    else field.current?.removeAttribute("aria-describedby");
+  }, [describedBy]);
 
   // The answer changed from outside (new attempt, hand-over): show it again from the text.
   useEffect(() => {
