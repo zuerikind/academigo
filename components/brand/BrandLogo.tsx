@@ -35,6 +35,19 @@ function LogoTile({
   );
 }
 
+/**
+ * Mark and word without the empty margin of the 1024 px square (which stays for search engines):
+ * side by side in the header, so the bar stays low; stacked as in the original in the footer.
+ */
+const lockups = {
+  row: { src: "/brand/logo-header.png", width: 636, height: 132 },
+  stacked: { src: "/brand/logo-stacked.png", width: 480, height: 292 },
+};
+
+function Lockup({ shape, className, priority }: { shape: keyof typeof lockups; className?: string; priority?: boolean }) {
+  return <Image {...lockups[shape]} alt="" unoptimized priority={priority} className={cn("h-auto", className)} aria-hidden />;
+}
+
 type BrandLogoProps = {
   brandName: string;
   variant: "header" | "footer";
@@ -52,16 +65,7 @@ export function BrandLogo({
     return (
       <div className={cn("inline-block max-w-full", className)}>
         <LogoTile size="xl">
-          <Image
-            src={brandAssetPaths.full}
-            alt=""
-            width={220}
-            height={140}
-            unoptimized
-            priority={priority}
-            className="h-[7.5rem] w-auto max-w-[min(220px,100%)] object-contain"
-            aria-hidden
-          />
+          <Lockup shape="stacked" priority={priority} className="w-36" />
         </LogoTile>
         <span className="sr-only">{brandName}</span>
       </div>
@@ -73,16 +77,7 @@ export function BrandLogo({
       className={cn("inline-flex items-center", className)}
       aria-label={brandName}
     >
-      <Image
-        src={brandAssetPaths.full}
-        alt=""
-        width={220}
-        height={88}
-        unoptimized
-        priority={priority}
-        className="h-10 w-auto max-w-[180px] object-contain object-left sm:h-11 sm:max-w-[200px] md:h-12 md:max-w-[220px]"
-        aria-hidden
-      />
+      <Lockup shape="row" priority={priority} className="w-[120px] lg:w-[155px]" />
       <span className="sr-only">{brandName}</span>
     </span>
   );

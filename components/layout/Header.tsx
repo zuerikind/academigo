@@ -58,7 +58,7 @@ export function Header({
       >
         {common.aria.skipToContent}
       </a>
-      <div ref={bar} className="mx-auto flex min-h-[4.5rem] max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 sm:px-8 lg:gap-x-4 lg:px-10">
+      <div ref={bar} className="mx-auto flex min-h-[4.5rem] max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2 max-[359px]:gap-x-2 max-[359px]:pr-2 sm:px-8 lg:gap-x-4 lg:px-10">
         <Link
           href={localePath(locale)}
           className="shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand)]/40 focus-visible:ring-offset-2"
@@ -84,10 +84,10 @@ export function Header({
           ))}
         </nav>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-[359px]:gap-0 sm:gap-3">
           <Link
             href={dict.gymi.links[0].href}
-            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-fill-brand-tint px-3 text-[13px] font-semibold text-ink-brand-deep"
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-fill-brand-tint px-3 text-[13px] font-semibold text-ink-brand-deep max-[359px]:px-2 max-[359px]:text-xs"
           >
             {dict.gymi.navLabel}
           </Link>

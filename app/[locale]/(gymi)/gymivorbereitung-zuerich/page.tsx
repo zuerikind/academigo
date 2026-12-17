@@ -1,32 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Actions, Block, Cards, OfficialRegistrationNote, PageShell, Sources, Table } from "@/components/gymi/blocks";
+import { Actions, Block, Cards, CheckActions, OfficialRegistrationNote, PageShell, Sources, Table } from "@/components/gymi/blocks";
 import { TutorCard } from "@/components/gymi/TutorCard";
-import { Button } from "@/components/ui/Button";
 import { mathCheckEntry, zapFor, zapSources } from "@/config/gymi";
 import { isLocale } from "@/lib/i18n/config";
 import { pageMetadata } from "@/lib/seo";
 
 const slug = "gymivorbereitung-zuerich";
-
-type Check = { label: string; href: string; external?: boolean; hint: string };
-
-/** The two check buttons, each with a one-line note on who it is for; the third action follows as before. */
-function CheckActions({ checks, other }: { checks: Check[]; other: { label: string; href: string } }) {
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
-      {checks.map((c) => (
-        <div key={c.href} className="flex flex-col gap-1.5">
-          <Button href={c.href} external={c.external} variant="accent" size="lg" className="text-center">
-            {c.label}
-          </Button>
-          <p className="px-2 text-center text-sm text-academy-slate">{c.hint}</p>
-        </div>
-      ))}
-      <Actions items={[other]} />
-    </div>
-  );
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
