@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 export const brandAssetPaths = {
   icon: "/brand/logo-icon.png",
   full: "/brand/logo-full.png",
-  lockup: "/brand/logo-header.png",
 } as const;
 
 function LogoTile({
@@ -36,9 +35,17 @@ function LogoTile({
   );
 }
 
-/** Mark and word without the empty margin of the 1024 px square (which stays for search engines). */
-function Lockup({ className, priority }: { className?: string; priority?: boolean }) {
-  return <Image src={brandAssetPaths.lockup} alt="" width={480} height={292} unoptimized priority={priority} className={cn("h-auto", className)} aria-hidden />;
+/**
+ * Mark and word without the empty margin of the 1024 px square (which stays for search engines):
+ * side by side in the header, so the bar stays low; stacked as in the original in the footer.
+ */
+const lockups = {
+  row: { src: "/brand/logo-header.png", width: 636, height: 132 },
+  stacked: { src: "/brand/logo-stacked.png", width: 480, height: 292 },
+};
+
+function Lockup({ shape, className, priority }: { shape: keyof typeof lockups; className?: string; priority?: boolean }) {
+  return <Image {...lockups[shape]} alt="" unoptimized priority={priority} className={cn("h-auto", className)} aria-hidden />;
 }
 
 type BrandLogoProps = {
@@ -58,7 +65,7 @@ export function BrandLogo({
     return (
       <div className={cn("inline-block max-w-full", className)}>
         <LogoTile size="xl">
-          <Lockup priority={priority} className="w-36" />
+          <Lockup shape="stacked" priority={priority} className="w-36" />
         </LogoTile>
         <span className="sr-only">{brandName}</span>
       </div>
@@ -70,7 +77,7 @@ export function BrandLogo({
       className={cn("inline-flex items-center", className)}
       aria-label={brandName}
     >
-      <Lockup priority={priority} className="w-[120px] lg:w-[155px]" />
+      <Lockup shape="row" priority={priority} className="w-[120px] lg:w-[155px]" />
       <span className="sr-only">{brandName}</span>
     </span>
   );
