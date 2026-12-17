@@ -19,8 +19,13 @@ export function GymiNav({ locale }: { locale: Locale }) {
     const el = list.current;
     const current = el?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el || !current) return;
-    // Scroll the bar itself only; scrollIntoView would move the page.
-    el.scrollLeft = Math.max(0, current.offsetLeft - (el.clientWidth - current.offsetWidth) / 2);
+    // Scroll the bar itself only; scrollIntoView would move the page. The observer also runs once at the start, and
+    // again after a width change (rotated phone, resized window).
+    const observer = new ResizeObserver(() => {
+      el.scrollLeft = Math.max(0, current.offsetLeft - (el.clientWidth - current.offsetWidth) / 2);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [path]);
   const [aria, ...names] = labels[locale];
   const hub = `/${locale}/gymivorbereitung-zuerich`;
