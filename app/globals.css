@@ -428,3 +428,23 @@ body {
   .prose-gymi strong { color: var(--academy-navy); font-weight: 600; }
   .prose-gymi p a:not([class]), .prose-gymi li a:not([class]), .prose-gymi h3 a:not([class]) { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 2px; }
 }
+
+/* Formula answer field (maths keyboard). The height of a stacked fraction is reserved, so the keys below never move. */
+.math-answer math-field {
+  display: inline-flex;
+  align-items: center;
+  min-width: 10rem;
+  max-width: 100%;
+  min-height: 5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--academy-line-strong);
+  border-radius: 0.75rem;
+  background: #fff;
+  font-size: 1.25rem;
+  --primary: var(--brand);
+  --caret-color: var(--brand);
+}
+.math-answer math-field::part(virtual-keyboard-toggle),
+.math-answer math-field::part(menu-toggle) {
+  display: none;
+}
